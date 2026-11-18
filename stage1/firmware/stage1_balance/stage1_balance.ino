@@ -175,13 +175,23 @@ bool initImu() {
 inline int16_t be16(const uint8_t *b) { return (int16_t)(((uint16_t)b[0] << 8) | b[1]); }
 // Body frame: x forward, y left, z up. The GY-521 sits on the front of the core with the chip facing forward and
 // its x axis up, so body x = chip z, body y = -chip y, body z = chip x. Mounted differently? Change these lines.
+// Flat-plate body (flat.py): the GY-521 lies on the outside of the left plate, chip facing left, its x axis still
+// up, so body x = chip y, body y = chip z, body z = chip x. Set FLAT_PLATE_BODY to 1 for that body.
+#ifndef FLAT_PLATE_BODY
+#define FLAT_PLATE_BODY 0
+#endif
 bool readImu(float acc[3], float gyr[3]) {
   uint8_t b[14];
   if (!rd(0x3B, b, 14)) return false;
   float ax = be16(b) / ACC_LSB, ay = be16(b + 2) / ACC_LSB, az = be16(b + 4) / ACC_LSB;
   float gx = be16(b + 8) / GYR_LSB, gy = be16(b + 10) / GYR_LSB, gz = be16(b + 12) / GYR_LSB;
+#if FLAT_PLATE_BODY
+  acc[0] = ay;  acc[1] = az;  acc[2] = ax;
+  gyr[0] = gy * DEG_TO_RAD;  gyr[1] = gz * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD;
+#else
   acc[0] = az;  acc[1] = -ay;  acc[2] = ax;
   gyr[0] = gz * DEG_TO_RAD;  gyr[1] = -gy * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD;
+#endif
   return true;
 }
 // Pitch, + = leaning forward: at rest the accelerometer reads (-sin p, 0, cos p) g in the body frame.

@@ -62,6 +62,32 @@ Numbers are for milestone A (IMU only) unless they say otherwise.
 
 Not covered: the model is left-right symmetric, so nothing tests the narrow track. See risks.
 
+## Flat-plate body (alternative print, not yet built)
+
+The clamshell core below proved hard to print. `flat.py` builds the same robot on two flat plates instead: each
+printed part is an outline with holes, printed flat, with nothing facing down and no bridges. Files: `out/flat/print/`.
+Design check (33 checks, all pass): `out/flat/design.md`.
+
+![flat-plate body](out/flat/render_flat.png)
+
+| Print | Copies | What it is | Bambu P1S, 0.2 mm |
+|---|---|---|---|
+| `fit_coupon` | 1 | The bottom of the left plate. Print it first and try it on the motor: shaft hole, two pin holes, sensor window | 7 min |
+| `plate_left` | 1 | ESP32 pads, IMU posts, sensor window, ring recess | 38 min |
+| `plate_right` | 1 | Rails and tie slots for the BMS, driver, buck, switch and junction board | 36 min |
+| `spacers_x6` | 1 | Six 18.6 mm tubes, one on each clamp bolt | 12 min |
+| `saddle` | 1 | The battery tray, with slots that drop over the plates' tenons | 21 min |
+
+Hardware that changes: 6 x M3 x 30 bolts and nuts (was 4 x M3 x 20 and 4 x M3 x 12 self-tappers), 2 x M2.5 x 6
+self-tappers for the IMU (was M2.5 x 8). The two 3 x 22 mm pins, the strap and the zip ties stay.
+
+- The motor sits between the plates on its two pins. The clamp bolts are all outside the wheel circle, because the
+  wheel is 1.2 mm from the plate.
+- 326 g (clamshell 352 g), 76 g of it printed. Centre of mass 83.8 mm above the axle (85.4), 170 mm tall (189).
+- **Firmware:** the IMU lies on the left plate, so build with `FLAT_PLATE_BODY` set to 1 in `stage1_balance.ino`.
+- **Not done for this body:** `sim.py` has not been rerun on `out/flat/model.json`, the wiring drawing and the
+  build guide still show the clamshell, and a fall sideways onto the battery is not modelled.
+
 ## Mechanical
 
 Full write-up: `docs/mechanical.md`. Design check (38 checks, all pass): `out/design.md`. Geometry: `stage1.py`.
