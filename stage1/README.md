@@ -62,7 +62,35 @@ Numbers are for milestone A (IMU only) unless they say otherwise.
 
 Not covered: the model is left-right symmetric, so nothing tests the narrow track. See risks.
 
-## Flat-plate body (alternative print, not yet built)
+## Snap-together body (current print, not yet built)
+
+`snap.py` builds the body as five flat pieces in three prints that push together by hand: no screws, nuts or
+bolts. Files: `out/snap/print/`. Design check (27 checks, all pass): `out/snap/design.md`.
+
+![snap-together body](out/snap/render_snap.png)
+
+| Print | Copies | What it is | Bambu P1S, 0.2 mm |
+|---|---|---|---|
+| `cheek` | 1 | Small plate on the left face of the gearbox, with two pegs that go into the motor's mounting holes. Print it first: it is the fit test | 9 min |
+| `spine` | 1 | One flat plate: its foot lies on the right face of the gearbox, the battery case is strapped to one side above the motor, the ESP32 and IMU sit on the other | 25 min |
+| `rungs_shelf` | 1 | Two rungs, in front of and behind the motor can: each end goes through a slot and latches with a spring arm. And the shelf across the top of the motor, which stops the spine sliding fore-aft and carries the battery case | 8 min |
+
+- **Motor numbers** are now from the Adafruit 3777 drawing: holes 17.6 mm apart and 19.85 mm from the shaft (the
+  other two bodies assumed 16 and 18), gearbox 18.6 mm thick, and a 4 mm pin on one face 11.25 mm from the shaft,
+  which both plates clear with a hole. They sit in one MEASURE block at the top of `snap.py`.
+- **No hardware** apart from two straps for the battery case and three 2.5 mm zip ties (ESP32 x 2, IMU x 1).
+  The small boards (BMS, driver, buck, switch) go on the front of the battery case with foam tape or ties.
+- 253 g, 24 g of it printed (flat-plate: 76 g, clamshell: 98 g). Centre of mass 81.0 mm above the axle, 170 mm tall.
+- **Left out of this version:** crash arms (a fall goes all the way to the floor), the battery tray, the encoder
+  ring and wheel sensor.
+- **Firmware:** the IMU faces the robot's right, so build with `SNAP_BODY` set to 1 in `stage1_balance.ino`.
+- **Not done for this body:** nothing is printed, `sim.py` has not been rerun on `out/snap/model.json`, the wiring
+  drawing and the build guide still show the clamshell.
+
+## Flat-plate body (superseded by the snap-together body)
+
+Printed once (2026-11): the motor dimensions were off by a bit, the pin on the gearbox face was not allowed for,
+and long M3 bolts with nuts were hard to find. Kept for reference.
 
 The clamshell core below proved hard to print. `flat.py` builds the same robot on two flat plates instead: each
 printed part is an outline with holes, printed flat, with nothing facing down and no bridges. Files: `out/flat/print/`.

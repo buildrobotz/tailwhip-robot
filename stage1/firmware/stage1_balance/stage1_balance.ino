@@ -180,12 +180,20 @@ inline int16_t be16(const uint8_t *b) { return (int16_t)(((uint16_t)b[0] << 8) |
 #ifndef FLAT_PLATE_BODY
 #define FLAT_PLATE_BODY 0
 #endif
+// Snap-together body (snap.py): the IMU is on the back of the spine, facing the robot's right, chip x up,
+// so body x = -chip y, body y = -chip z, body z = chip x. Set SNAP_BODY to 1 for that body.
+#ifndef SNAP_BODY
+#define SNAP_BODY 0
+#endif
 bool readImu(float acc[3], float gyr[3]) {
   uint8_t b[14];
   if (!rd(0x3B, b, 14)) return false;
   float ax = be16(b) / ACC_LSB, ay = be16(b + 2) / ACC_LSB, az = be16(b + 4) / ACC_LSB;
   float gx = be16(b + 8) / GYR_LSB, gy = be16(b + 10) / GYR_LSB, gz = be16(b + 12) / GYR_LSB;
-#if FLAT_PLATE_BODY
+#if SNAP_BODY
+  acc[0] = -ay;  acc[1] = -az;  acc[2] = ax;
+  gyr[0] = -gy * DEG_TO_RAD;  gyr[1] = -gz * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD;
+#elif FLAT_PLATE_BODY
   acc[0] = ay;  acc[1] = az;  acc[2] = ax;
   gyr[0] = gy * DEG_TO_RAD;  gyr[1] = gz * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD;
 #else
