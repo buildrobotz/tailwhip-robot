@@ -3,7 +3,8 @@
 Build this before the full Tailwhip. One TT motor, a wheel on each end of its shaft, two 18650s on top, an ESP32,
 an IMU and a motor driver; then one wheel sensor. One question: **is a TT motor fast enough to keep a body upright with a PID loop?**
 
-**Status:** designed and simulated. Not printed, not built. The firmware compiles for the ESP32 but has not run
+**Status:** designed and simulated. Two earlier bodies were printed and set aside (see the build log in
+`docs/snap.md`); the current snap-together body is not printed yet. Not built. The firmware compiles for the ESP32 but has not run
 on hardware. Every motor and mass figure is an estimate carried over from the published Tailwhip.
 
 ![stage 1](out/render_hero.png)
@@ -65,7 +66,8 @@ Not covered: the model is left-right symmetric, so nothing tests the narrow trac
 ## Snap-together body (current print, not yet built)
 
 `snap.py` builds the body as five flat pieces in three prints that push together by hand: no screws, nuts or
-bolts. Files: `out/snap/print/`. Design check (27 checks, all pass): `out/snap/design.md`.
+bolts. Files: `out/snap/print/`. Design check (27 checks, all pass): `out/snap/design.md`. Assembly, the motor numbers, the
+one-page wiring sheet (`docs/wiring_page.pdf`) and the build log: `docs/snap.md`.
 
 ![snap-together body](out/snap/render_snap.png)
 

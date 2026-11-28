@@ -6,6 +6,7 @@ nav: Stage 1
 title: Stage 1: the bare-minimum balancer
 lede: Build this before the full Tailwhip. One TT motor, two wheels, an ESP32, an IMU and a PID loop, step by step from an empty desk to a robot that balances.
 reference: stage1-print | Mechanical | docs/mechanical.md | fold=Files;What changed | viewer=out/print/*.stl | lede=The printed parts, print settings, board mounts, wire routes, fasteners and the assembly in full.
+reference: stage1-snap | Snap-together body | docs/snap.md | viewer=out/snap/print/*.stl | lede=The body to print now: five flat pieces that push together round the motor with no screws, the one-page wiring sheet, and the build log.
 reference: stage1-wiring | Electronics | docs/electronics.md | fold=What changed;Firmware notes;Sources | lede=The circuit, every wire end to end, the current budget, battery safety and the power-up checklist with a meter reading at each step.
 reference: stage1-firmware | Firmware and tuning | README.md#Firmware;Bring-up;Risks | lede=What the firmware does, the bring-up and tuning notes, and the known risks of the design.
 reference: stage1-sim | Simulation | README.md#What the simulation says + out/sim.md | lede=What the MuJoCo model of stage 1 predicts, and how much margin the TT motor has.
@@ -43,6 +44,8 @@ fact: enc_pin = docs/electronics.md: to \*\*ESP32 GPIO(\d+)\*\* || firmware/stag
 
 [[status README.md | Read this first: designed and simulated, not built]]
 
+**Print the snap-together body.** The steps below still show the first body, a clamshell core, which proved hard to print. The body to print now is the [snap-together body](stage1-snap.html): five flat pieces, no screws, with its own assembly steps and a [one-page wiring sheet](stage1-snap.html#wiring-one-page-to-print). Wiring, power-up and tuning are the same for both. The snap-together body needs no bolts, pins or screws (two straps and three zip ties instead), and its firmware needs `SNAP_BODY` set to 1.
+
 **Two milestones, one build.** Milestone A balances on the IMU alone. Milestone B adds one wheel speed sensor so it also holds its position. The sensor plugs in: unplugged, the robot runs exactly as in milestone A.
 
 [[para README.md | Stage 1 passes when | Pass criteria]]
@@ -67,6 +70,8 @@ Add a {{charger}} if you have none: about {{charger_cost}}.
 ## Measure, then print
 
 ![Each part in its print orientation](out/step_*print*.png | out/render_print.png)
+
+These are the clamshell files. For the body to print now, go to the [snap-together body](stage1-snap.html) and come back at "Wire it".
 
 Measure your gearbox, wheels, boards and battery holder against [this list](stage1-print.html#before-you-print-measure-these); if one differs, change it in `stage1.py` and rerun it. Print `core_left` first, then the rest, each STL as it lies.
 
@@ -103,7 +108,7 @@ Build the [junction board](stage1-wiring.html#build-the-junction-board) JB on sc
 
 [[svg docs/wiring.svg | Every wire, on the robot]]
 
-Wire it from this drawing, one wire at a time, in its colours. Leave K1 (motor) and K2 (power) unplugged. The IMU takes four jumpers:
+Wire it from this drawing, one wire at a time, in its colours. The drawing shows the clamshell body; the same circuit as a [one-page sheet to print](stage1-snap.html#wiring-one-page-to-print) has a tick box for every wire. Leave K1 (motor) and K2 (power) unplugged. The IMU takes four jumpers:
 
 [[table README.md | Electronics]]
 

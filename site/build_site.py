@@ -487,6 +487,8 @@ class Stage:
             return SITE_DOCS[rel]
         if rel.startswith(f'{self.name}/out/') and p.suffix == '.png' and p.exists():
             return self.img(p)
+        if rel.startswith(f'{self.name}/docs/') and p.suffix == '.pdf' and p.exists():      # printable sheets are served by the site
+            return copy_file(p, f'assets/{self.name}_{p.name}')
         if p.exists():
             return f'{REPO_URL}/{"tree" if p.is_dir() else "blob"}/main/{rel}'
         return None
