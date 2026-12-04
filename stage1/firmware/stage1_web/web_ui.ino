@@ -207,7 +207,7 @@ function rows(el,list,send){
     n.onchange=()=>{r.value=n.value;push(n.value)};
   }
 }
-rows($('gains'),G,(k,v)=>{cmd('edit '+(setSel?'ir':'imu'));cmd(k+' '+v)});
+rows($('gains'),G,(k,v)=>cmd('edit '+(setSel?'ir':'imu')).then(()=>cmd(k+' '+v)));
 rows($('other'),O,(k,v)=>cmd(k+' '+v));
 function put(k,v){ if(Date.now()-(busy[k]||0)<1500||document.activeElement===$('n_'+k))return; $('r_'+k).value=v; $('n_'+k).value=+(+v).toFixed(4) }
 $('set').onchange=e=>{setSel=+e.target.value;busy={}};
@@ -218,7 +218,7 @@ $('dflt').onclick=()=>{if(confirm('Put every gain back to the simulator defaults
 $('mount').onchange=e=>cmd('mount '+e.target.value);
 $('battchk').onchange=e=>cmd('battchk '+(e.target.checked?1:0));
 document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>cmd(b.dataset.c));
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();cmd('stop')}});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.type!=='number'){e.preventDefault();cmd('stop')}});
 let setInit=false;
 function status(s){
   if(!s.imu)return['IMU not found: check SDA 21, SCL 22, 3V3, GND','var(--stop)'];

@@ -10,7 +10,8 @@
 // Differences from stage1_balance.ino, all outside the control law:
 //   stop | go          balance disabled / enabled. Starts disabled.
 //   mount <0|1|2>      how the GY-521 is mounted: 0 core body, 1 flat-plate body, 2 snap body (default). Saved.
-//   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36). Saved.
+//   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36): no cut-off, and u is scaled for a
+//                      7.4 V pack instead of the measured one. Saved.
 //   The page gets 50 Hz samples from a ring buffer; /log.csv downloads the last 20 s.
 // The web server runs in its own task on core 0, next to WiFi. The 400 Hz loop stays alone on core 1 and takes
 // the page's commands from a queue, so nothing on the page can stall a control tick.
@@ -96,7 +97,7 @@ void pwmWrite(uint8_t pin, uint8_t ch, uint32_t duty) {
 // Slow decay: one input held high, the other PWMed low, so the off-time brakes and the average motor voltage is
 // duty x battery. u = 0 shorts the motor, the same as 0 V in the simulator.
 void drive(float u) {
-  float vb = vbat > 5.0f ? vbat : 7.4f;
+  float vb = battChk && vbat > 5.0f ? vbat : 7.4f;      // no divider (battchk 0): the pin floats, use the nominal pack
   float d = constrain(cfg.dir * u * V_MOTOR_MAX / vb, -1.0f, 1.0f);
   uint32_t on = (uint32_t)lroundf(fabsf(d) * MOTOR_MAX);
   if (d >= 0) { pwmWrite(PIN_M1, CH_M1, MOTOR_MAX);  pwmWrite(PIN_M2, CH_M2, MOTOR_MAX - on); }
