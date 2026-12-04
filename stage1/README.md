@@ -225,6 +225,22 @@ It reads the wheel sensor on GPIO 34 if one is plugged in and working, and runs 
   With the sensor: kp 1.79, kd 0.30, kv 2.09, kx 0.54. Both assume a no-load wheel speed of 21 rad/s (200 rpm).
 - The filter, the PID and the wheel-sensor code are the same code path `sim.py` simulates. Change one, change the other.
 
+### Two more sketches for bring-up
+
+- `firmware/stage1_motor_test/`: the motor and nothing else. Wheels off the ground, flash, and it runs forward
+  5 s, stops, runs back 5 s, stops. No IMU and no saved settings, so a wheel that does not turn is a motor, driver
+  or power fault. Flash this first.
+- `firmware/stage1_web/`: the balance sketch with a tuning page. The robot is its own WiFi network
+  (`tailwhip-stage1`, password in `web_ui.ino`); join it and open `http://192.168.4.1`. Sliders for every gain,
+  trim and dead zone, a live plot of pitch and motor command, a STOP button (space bar), the motor test, save to
+  flash, and a CSV of the last 20 s. The motor stays off until you press Enable. The filter and PID are the same
+  lines as `stage1_balance.ino`; the page only sends the serial commands. The IMU mounting is picked on the page
+  (snap body by default) instead of at compile time, and the low-battery cut-off can be switched off if the
+  divider on GPIO 36 is not fitted. `python3 firmware/stage1_web/mock_server.py` serves the page with a fake
+  robot, for working on the page without the hardware.
+
+Both compile for "ESP32 Dev Module" (esp32 core 3.3); neither has run on a robot yet.
+
 ## Bring-up
 
 1. Set the Mini360 to 5.0 V on the bench before it touches the ESP32.
