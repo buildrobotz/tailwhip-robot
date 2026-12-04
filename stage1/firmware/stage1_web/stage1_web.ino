@@ -9,7 +9,8 @@
 //
 // Differences from stage1_balance.ino, all outside the control law:
 //   stop | go          balance disabled / enabled. Starts disabled.
-//   mount <0|1|2>      how the GY-521 is mounted: 0 core body, 1 flat-plate body, 2 snap body (default). Saved.
+//   mount <0..6>       how the GY-521 is mounted: 0 core body, 1 flat-plate body, 2 snap body (default); with the
+//                      chip's x arrow pointing DOWN: 3 chip faces right, 4 left, 5 forward, 6 back. Saved.
 //   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36): no cut-off, and u is scaled for a
 //                      7.4 V pack instead of the measured one. Saved.
 //   The page gets 50 Hz samples from a ring buffer; /log.csv downloads the last 20 s.
@@ -77,7 +78,7 @@ float pitch = 0, pitchRate = 0, vbat = 0;
 float integ = 0, xEst = 0, vEst = 0, vCorr = 0, vUsed = 0, uPrev = 0, uOut = 0, pitchPrevX = 0;
 uint32_t uprightSince = 0, lowSince = 0;
 bool enabled = false, battChk = true, quietCmd = false;     // web sketch: see the top of the file
-uint8_t mount = 2;                                          // 0 core, 1 flat plate, 2 snap
+uint8_t mount = 2;                                          // see "mount" at the top of the file
 
 // ---------------------------------------------------------------- PWM, core 2.x and 3.x
 void pwmAttach(uint8_t pin, uint8_t ch) {
@@ -189,12 +190,19 @@ bool readImu(float acc[3], float gyr[3]) {
   if (!rd(0x3B, b, 14)) return false;
   float ax = be16(b) / ACC_LSB, ay = be16(b + 2) / ACC_LSB, az = be16(b + 4) / ACC_LSB;
   float gx = be16(b + 8) / GYR_LSB, gy = be16(b + 10) / GYR_LSB, gz = be16(b + 12) / GYR_LSB;
-  if (mount == 2)      { acc[0] = -ay;  acc[1] = -az;  acc[2] = ax;
-                         gyr[0] = -gy * DEG_TO_RAD;  gyr[1] = -gz * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD; }
-  else if (mount == 1) { acc[0] = ay;  acc[1] = az;  acc[2] = ax;
-                         gyr[0] = gy * DEG_TO_RAD;  gyr[1] = gz * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD; }
-  else                 { acc[0] = az;  acc[1] = -ay;  acc[2] = ax;
-                         gyr[0] = gz * DEG_TO_RAD;  gyr[1] = -gy * DEG_TO_RAD;  gyr[2] = gx * DEG_TO_RAD; }
+  // Body axes in chip axes: x forward, z up, y = z cross x. Mounts 0-2 have chip x up, 3-6 have chip x down.
+  float cx, cy, cz, sx, sy, sz;                // cx..: chip readings picked for body x, y, z (accel); s..: gyro
+  switch (mount) {
+    case 0:  cx =  az; cy = -ay; cz =  ax;  sx =  gz; sy = -gy; sz =  gx;  break;   // core body
+    case 1:  cx =  ay; cy =  az; cz =  ax;  sx =  gy; sy =  gz; sz =  gx;  break;   // flat-plate body
+    default: cx = -ay; cy = -az; cz =  ax;  sx = -gy; sy = -gz; sz =  gx;  break;   // 2: snap body
+    case 3:  cx =  ay; cy = -az; cz = -ax;  sx =  gy; sy = -gz; sz = -gx;  break;   // x down, chip faces right
+    case 4:  cx = -ay; cy =  az; cz = -ax;  sx = -gy; sy =  gz; sz = -gx;  break;   // x down, chip faces left
+    case 5:  cx =  az; cy =  ay; cz = -ax;  sx =  gz; sy =  gy; sz = -gx;  break;   // x down, chip faces forward
+    case 6:  cx = -az; cy = -ay; cz = -ax;  sx = -gz; sy = -gy; sz = -gx;  break;   // x down, chip faces back
+  }
+  acc[0] = cx;  acc[1] = cy;  acc[2] = cz;
+  gyr[0] = sx * DEG_TO_RAD;  gyr[1] = sy * DEG_TO_RAD;  gyr[2] = sz * DEG_TO_RAD;
   return true;
 }
 // Pitch, + = leaning forward: at rest the accelerometer reads (-sin p, 0, cos p) g in the body frame.
@@ -280,7 +288,7 @@ void help() {
     "motor <u> <ms>              bench: run the motor at u (-1..1) for ms, robot off the ground\n"
     "cal                         recalibrate the gyro (hold it still)\n"
     "stop | go                   balance off / on (starts off)\n"
-    "mount <0|1|2>               IMU mounting: 0 core, 1 flat plate, 2 snap body\n"
+    "mount <0..6>                 IMU mounting: 0 core, 1 flat plate, 2 snap body; chip x DOWN, chip facing 3 right, 4 left, 5 forward, 6 back\n"
     "battchk <0|1>               0: ignore the battery reading (no divider fitted)");
 }
 void showIr() {
@@ -328,7 +336,7 @@ void handleLine(String s) {
   }
   else if (c == "stop") { enabled = false;  armed = false;  benchUntil = 0;  coast();  uOut = 0;  if (!quietCmd) Serial.println("stopped");  return; }
   else if (c == "go") { enabled = true;  uprightSince = 0;  if (!quietCmd) Serial.println("enabled");  return; }
-  else if (c == "mount") { mount = constrain((int)v, 0, 2);  prefs.putUChar("mount", mount);  armed = false;  coast();
+  else if (c == "mount") { mount = constrain((int)v, 0, 6);  prefs.putUChar("mount", mount);  armed = false;  coast();
                            calibrateGyro();  return; }      // new axes: new bias, new starting pitch
   else if (c == "battchk") { battChk = v != 0;  prefs.putBool("battchk", battChk);  lowBatt = false;  lowSince = 0;  return; }
   else if (c == "help") { help();  return; }

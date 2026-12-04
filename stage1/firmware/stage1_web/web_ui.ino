@@ -174,11 +174,11 @@ ul{margin:6px 0 0;padding-left:18px}
     <a href="/log.csv"><button>Download last 20 s (CSV)</button></a>
   </div>
   <details><summary>Setup</summary>
-    <div class="btns">IMU mounting <select id="mount"><option value="2">snap body</option><option value="1">flat-plate body</option><option value="0">core body</option></select>
+    <div class="btns">IMU mounting <select id="mount"><option value="3">x down, chip faces right</option><option value="4">x down, chip faces left</option><option value="5">x down, chip faces forward</option><option value="6">x down, chip faces back</option><option value="2">x up: snap body</option><option value="1">x up: flat-plate body</option><option value="0">x up: core body</option></select>
     <label><input type="checkbox" id="battchk"> low-battery cut-off (needs the divider on GPIO 36)</label></div>
   </details>
   <details><summary>What to change</summary><ul>
-    <li>Tilt it forward by hand: pitch must go positive. If not, the IMU mounting is wrong.</li>
+    <li>Upright must read about 0 and tilting forward must read positive. If not, try the next IMU mounting under Setup: only one passes both.</li>
     <li>Motor test forward must roll it forward. If not, flip the direction.</li>
     <li>Creeps one way: trim, half a degree at a time, towards the way it creeps.</li>
     <li>Falls over slowly, motor too weak: raise kp.</li>
