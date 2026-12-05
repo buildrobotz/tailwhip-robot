@@ -28,7 +28,7 @@ const size_t CMD_LEN = 48;
 // 50 Hz samples. The control loop writes, the server task reads; the writer never waits. A reader that is lapped
 // (it cannot be: 20 s of room) would only show a wrong point on the plot.
 const uint32_t RING = 1024;
-float ringF[RING][6];                         // pitch deg, rate dps, u, v m/s, x m, vbat
+float ringF[RING][7];                         // pitch deg, rate dps, u, v m/s, x m, vbat, policy's u
 uint32_t ringMs[RING];
 volatile uint32_t ringSeq = 0;                // samples written so far
 
@@ -36,7 +36,7 @@ void webSample(uint32_t now) {
   uint32_t i = ringSeq % RING;
   ringMs[i] = now;
   ringF[i][0] = pitch * RAD_TO_DEG;  ringF[i][1] = pitchRate * RAD_TO_DEG;  ringF[i][2] = uOut;
-  ringF[i][3] = vUsed;  ringF[i][4] = xEst;  ringF[i][5] = vbat;
+  ringF[i][3] = vUsed;  ringF[i][4] = xEst;  ringF[i][5] = vbat;  ringF[i][6] = uPol;
   ringSeq = ringSeq + 1;
 }
 void webCommands() {                          // called from loop(): run what the page sent
@@ -60,8 +60,8 @@ void handleState() {
   if (since > seq || seq - since > 150) since = seq > 150 ? seq - 150 : 0;      // first call, or a reboot: 3 s
   String j;  j.reserve(6000);
   char b[200];
-  snprintf(b, sizeof b, "{\"seq\":%lu,\"armed\":%d,\"enabled\":%d,\"imu\":%d,\"low\":%d,\"battchk\":%d,\"bench\":%d,",
-           (unsigned long)seq, armed, enabled, imuOk, lowBatt, battChk, benchUntil != 0);
+  snprintf(b, sizeof b, "{\"seq\":%lu,\"armed\":%d,\"enabled\":%d,\"imu\":%d,\"low\":%d,\"battchk\":%d,\"bench\":%d,\"ctl\":%d,\"pol\":%d,\"pus\":%lu,",
+           (unsigned long)seq, armed, enabled, imuOk, lowBatt, battChk, benchUntil != 0, ctlMode, POLICY_LOADED, (unsigned long)pUs);
   j += b;
   snprintf(b, sizeof b, "\"vbat\":%.2f,\"pitch\":%.2f,\"orient\":%d,\"inuse\":%d,\"ir\":%d,\"dz\":%.3f,\"trim\":%.2f,\"wnl\":%.1f,\"dir\":%d,",
            vbat, pitch * RAD_TO_DEG, orientStep, irPresent() ? 1 : 0, irStatus, cfg.deadzone, cfg.trimDeg, cfg.wNoload, cfg.dir);
@@ -75,8 +75,8 @@ void handleState() {
   j += "],\"s\":[";
   for (uint32_t n = since; n < seq; n++) {
     uint32_t i = n % RING;
-    snprintf(b, sizeof b, "%s[%lu,%.2f,%.1f,%.3f,%.3f,%.3f]", n == since ? "" : ",", (unsigned long)ringMs[i],
-             ringF[i][0], ringF[i][1], ringF[i][2], ringF[i][3], ringF[i][4]);
+    snprintf(b, sizeof b, "%s[%lu,%.2f,%.1f,%.3f,%.3f,%.3f,%.3f]", n == since ? "" : ",", (unsigned long)ringMs[i],
+             ringF[i][0], ringF[i][1], ringF[i][2], ringF[i][3], ringF[i][4], ringF[i][6]);
     j += b;
   }
   j += "]}";
@@ -93,12 +93,12 @@ void handleLog() {
   snprintf(b, sizeof b, "# kp %.4f kd %.4f ki %.4f kv %.4f kx %.4f dz %.3f trim %.2f wnl %.1f dir %d | %s\n",
            g.kp, g.kd, g.ki, g.kv, g.kx, cfg.deadzone, cfg.trimDeg, cfg.wNoload, cfg.dir, orientMsg);
   server.sendContent(b);
-  server.sendContent("ms,pitch_deg,rate_dps,u,v,x,vbat\n");
+  server.sendContent("ms,pitch_deg,rate_dps,u,v,x,vbat,u_policy\n");
   String chunk;  chunk.reserve(2200);
   for (uint32_t n = n0; n < seq; n++) {
     uint32_t i = n % RING;
-    snprintf(b, sizeof b, "%lu,%.2f,%.1f,%.3f,%.3f,%.3f,%.2f\n", (unsigned long)ringMs[i], ringF[i][0], ringF[i][1],
-             ringF[i][2], ringF[i][3], ringF[i][4], ringF[i][5]);
+    snprintf(b, sizeof b, "%lu,%.2f,%.1f,%.3f,%.3f,%.3f,%.2f,%.3f\n", (unsigned long)ringMs[i], ringF[i][0], ringF[i][1],
+             ringF[i][2], ringF[i][3], ringF[i][4], ringF[i][5], ringF[i][6]);
     chunk += b;
     if (chunk.length() > 2000) { server.sendContent(chunk);  chunk = ""; }
   }
@@ -171,6 +171,7 @@ ul{margin:6px 0 0;padding-left:18px}
 <div class="card wide" id="top">
   <div id="status">connecting...</div>
   <button id="go">Enable balance</button>
+  <label id="ctlbox">Controller <select id="ctl"><option value="pid">PID</option><option value="rl">RL policy</option></select></label>
   <button id="stop">STOP</button>
 </div>
 <div class="card wide">
@@ -212,7 +213,7 @@ ul{margin:6px 0 0;padding-left:18px}
 <div class="card wide">
   <h2>Last 10 seconds</h2>
   <canvas id="c1"></canvas>
-  <div class="lg"><i style="background:var(--a)"></i>pitch, &plusmn;10 deg <i style="background:var(--b)"></i>motor command, &plusmn;1</div>
+  <div class="lg"><i style="background:var(--a)"></i>pitch, &plusmn;10 deg <i style="background:var(--b)"></i>motor command, &plusmn;1 <span id="pollg"><i style="background:var(--go)"></i>what the policy would command (dashed when it is not driving)</span></div>
 </div>
 <div class="card">
   <h2>Gains <select id="set"><option value="0">no wheel sensor (imu)</option><option value="1">with wheel sensor (ir)</option></select></h2>
@@ -268,6 +269,7 @@ rows($('other'),O,(k,v)=>cmd(k+' '+v));
 function put(k,v){ if(Date.now()-(busy[k]||0)<1500||document.activeElement===$('n_'+k))return; $('r_'+k).value=v; $('n_'+k).value=+(+v).toFixed(4) }
 $('set').onchange=e=>{setSel=+e.target.value;busy={}};
 $('stop').onclick=()=>{drive(0);cmd('stop')};
+$('ctl').onchange=e=>cmd('ctl '+e.target.value);
 $('go').onclick=()=>cmd('go');
 $('dir').onclick=()=>st&&cmd('dir '+(-st.dir));
 $('dflt').onclick=()=>{if(confirm('Put every gain back to the simulator defaults?'))cmd('defaults')};
@@ -326,7 +328,7 @@ function status(s){
   if(s.low)return['Low battery: motor off','var(--stop)'];
   if(!s.enabled)return['Motor off. Press Enable balance','var(--mute)'];
   if(!s.armed)return['Waiting: hold it within 5 deg of upright','var(--b)'];
-  return['Balancing'+(s.inuse?' (wheel sensor in use)':''),'var(--go)'];
+  return['Balancing'+(s.ctl?' on the RL policy':'')+(s.inuse?' (wheel sensor in use)':''),'var(--go)'];
 }
 function draw(){
   const c=$('c1'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
@@ -337,9 +339,10 @@ function draw(){
   for(const f of[.1,.5,.9]){x.moveTo(0,h*f);x.lineTo(w,h*f)}x.stroke();
   if(!buf.length)return;
   const t1=buf[buf.length-1][0],t0=t1-10000;
-  const line=(i,scale,col)=>{x.strokeStyle=cs.getPropertyValue(col);x.lineWidth=1.6;x.beginPath();let first=true;
+  const line=(i,scale,col,dash)=>{x.strokeStyle=cs.getPropertyValue(col);x.lineWidth=dash?1:1.6;x.setLineDash(dash?[4,3]:[]);x.beginPath();let first=true;
     for(const s of buf){if(s[0]<t0)continue;const px=(s[0]-t0)/10000*w,py=h/2-Math.max(-1.2,Math.min(1.2,s[i]/scale))*h*.4;
       first?x.moveTo(px,py):x.lineTo(px,py);first=false}x.stroke()};
+  if(st&&st.pol)line(6,1,'--go',!st.ctl);
   line(3,1,'--b');line(1,10,'--a');
 }
 async function poll(){
@@ -358,6 +361,9 @@ async function poll(){
     G.forEach(([k],i)=>put(k,s.g[setSel][i]));
     put('trim',s.trim);put('dz',s.dz);put('wnl',s.wnl);
     orient(s);
+    if(document.activeElement!==$('ctl'))$('ctl').value=s.ctl?'rl':'pid';
+    $('ctl').options[1].disabled=!s.pol;$('ctl').options[1].textContent=s.pol?'RL policy':'RL policy (none loaded)';
+    $('pollg').hidden=!s.pol;$('ctlbox').title=s.pol?'policy step '+s.pus+' us':'';
     $('battchk').checked=!!s.battchk;
     draw();
   }catch(e){$('status').textContent='No connection to the robot';$('status').style.color='var(--stop)'}

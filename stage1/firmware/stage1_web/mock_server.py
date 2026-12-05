@@ -11,7 +11,7 @@ from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T0 = time.time()
-S = dict(enabled=0, orient=0, omsg='Chip x points up, y back, z right', battchk=1, dz=0.10, trim=0.0, wnl=21.0, dir=1, edit=0,
+S = dict(ctl=0, enabled=0, orient=0, omsg='Chip x points up, y back, z right', battchk=1, dz=0.10, trim=0.0, wnl=21.0, dir=1, edit=0,
          g=[[1.62, 0.37, 0.0, 2.4202, 0.1372, 0.0], [1.791, 0.304, 0.0, 2.086, 0.539, 0.0]])
 NAMES = ['kp', 'kd', 'ki', 'kv', 'kx', 'tc']
 LOG = []
@@ -22,7 +22,7 @@ def sample(n):
     amp = 1.5 if S['enabled'] else 0.2
     p = S['trim'] + amp * math.sin(2 * math.pi * 0.8 * t) + 0.3 * math.sin(2 * math.pi * 3.1 * t)
     u = 0.25 * math.sin(2 * math.pi * 0.8 * t + 0.6) if S['enabled'] else 0.0
-    return [int(t * 1000), round(p, 2), round(amp * 5 * math.cos(2 * math.pi * 0.8 * t), 1), round(u, 3), round(u * 0.5, 3), 0.01]
+    return [int(t * 1000), round(p, 2), round(amp * 5 * math.cos(2 * math.pi * 0.8 * t), 1), round(u, 3), round(u * 0.5, 3), 0.01, round(u * 0.8 + 0.03, 3)]
 
 
 def command(c):
@@ -37,6 +37,7 @@ def command(c):
     elif k in ('dz', 'trim', 'wnl'): S[k] = v
     elif k == 'dir': S['dir'] = -1 if v < 0 else 1
     elif k == 'drive': S['trim'] = S['trim']  # accepted, nothing to show
+    elif k == 'ctl': S['ctl'] = int(a == 'rl')
     elif k == 'stop': S['enabled'] = 0
     elif k == 'go': S['enabled'] = 1
     elif k == 'orient':
@@ -67,7 +68,7 @@ class H(BaseHTTPRequestHandler):
             if since > seq or seq - since > 150: since = max(0, seq - 150)
             s = [sample(n) for n in range(since, seq)]
             self.out(200, 'application/json', json.dumps(dict(
-                seq=seq, armed=S['enabled'], enabled=S['enabled'], imu=1, low=0, battchk=S['battchk'], bench=0, vbat=7.9,
+                seq=seq, armed=S['enabled'], enabled=S['enabled'], imu=1, ctl=S['ctl'], pol=1, pus=420, low=0, battchk=S['battchk'], bench=0, vbat=7.9,
                 pitch=s[-1][1] if s else 0.0, orient=S['orient'], omsg=S['omsg'], inuse=0, ir=0, dz=S['dz'], trim=S['trim'], wnl=S['wnl'],
                 dir=S['dir'], g=S['g'], s=s)))
         else:

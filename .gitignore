@@ -11,3 +11,5 @@ sim/*.log
 sim/policies/*_v*.zip
 sim/eval_*.json
 wifi_secrets.h
+stage1/rl/runs/
+stage1/rl/train.log

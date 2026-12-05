@@ -17,6 +17,9 @@
 //                      and position terms; with no drive command for half a second it returns to 0, so the page
 //                      resends while a button is held. One motor, both wheels: no steering. With the target at 0
 //                      the control law is stage1_balance.ino's, unchanged. sim.py does not simulate driving.
+//   ctl <pid|rl>       who drives the motor: the PID, or the learned policy in policy.h (stage1/rl/). The policy
+//                      always runs alongside ("shadow"): the page plots what it would have commanded, so you can
+//                      compare before you hand over. Arming, the 22 degree cut-off and STOP are the same for both.
 //   WiFi               joins your network if wifi_secrets.h exists (see wifi_secrets.h.example), else it is its
 //                      own access point. "ip" prints the address.
 //   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36): no cut-off, and u is scaled for a
@@ -26,6 +29,7 @@
 // the page's commands from a queue, so nothing on the page can stall a control tick.
 #include <Wire.h>
 #include <Preferences.h>
+#include "policy.h"
 
 // ---------------------------------------------------------------- pins
 const uint8_t PIN_M1 = 25, PIN_M2 = 26;       // MX1508 IN1, IN2 (motor A)
@@ -340,6 +344,40 @@ float pidStep() {
   return constrain(u, -1.0f, 1.0f);
 }
 
+// ---------------------------------------------------------------- policy (policy.h, trained in stage1/rl/)
+// The inputs are computed here exactly as rl/env.py's Firmware class computes them; change one, change the other.
+// Every tick: the policy's own motor model (fixed 21 rad/s, it does not follow "wnl") and position. Every 4th tick
+// (100 Hz): a frame of six numbers, three frames stacked, one pass through the network.
+#ifdef S1_POLICY_PLACEHOLDER
+const bool POLICY_LOADED = false;
+#else
+const bool POLICY_LOADED = true;
+#endif
+const float P_W_MODEL = 21.0f, P_SCALE[6] = {1.0f, 1 / 5.0f, 1 / 0.5f, 1 / 0.25f, 1 / 0.3f, 1.0f};
+uint8_t ctlMode = 0;                           // 0 PID drives, 1 policy drives
+float pPv = 0, pPx = 0, uPol = 0, uApplied = 0, pObs[18];
+uint8_t pTick = 0;  bool pFresh = true;  uint32_t pUs = 0;
+void policyReset() { pPv = 0;  pPx = 0;  uPol = 0;  uApplied = 0;  pTick = 3;  pFresh = true; }
+void policyTick(float th) {                    // uApplied: the command sent to the motor over the last tick
+  const float dt = TICK_US * 1e-6f;
+  pPv += (uApplied * P_W_MODEL * WHEEL_R - pPv) * dt / V_EST_TAU;
+  pPx = constrain(pPx + (pPv - vRef) * dt, -0.5f, 0.5f);
+  if (++pTick < 4) return;
+  pTick = 0;
+  if (!POLICY_LOADED) return;
+  uint32_t t0 = micros();
+  float f[6] = {th, pitchRate, pPv, pPx, vRef, uApplied};
+  for (int i = 0; i < 6; i++) f[i] *= P_SCALE[i];
+  if (pFresh) { for (int k = 0; k < 3; k++) memcpy(pObs + 6 * k, f, sizeof f);  pFresh = false; }
+  else { memmove(pObs + 6, pObs, 12 * sizeof(float));  memcpy(pObs, f, sizeof f); }       // newest first
+  static float h0[S1_HID], h1[S1_HID];
+  for (int j = 0; j < S1_HID; j++) { float a = S1_B0[j];  for (int i = 0; i < S1_OBS; i++) a += S1_W0[j][i] * pObs[i];  h0[j] = tanhf(a); }
+  for (int j = 0; j < S1_HID; j++) { float a = S1_B1[j];  for (int i = 0; i < S1_HID; i++) a += S1_W1[j][i] * h0[i];  h1[j] = tanhf(a); }
+  float a = S1_B2[0];  for (int i = 0; i < S1_HID; i++) a += S1_W2[0][i] * h1[i];
+  uPol = constrain(a, -1.0f, 1.0f);
+  pUs = micros() - t0;
+}
+
 // ---------------------------------------------------------------- serial
 void help() {
   Serial.println(
@@ -359,6 +397,7 @@ void help() {
     "orient up | orient fwd      learn the IMU mounting: held upright, then tilted 30 degrees forward\n"
     "mount <0|1|2>               or set a known body: 0 core, 1 flat plate, 2 snap\n"
     "drive <m/s>                 roll forward (+) or back (-) for half a second; resend to keep going\n"
+    "ctl <pid|rl>                who drives: the PID or the learned policy\n"
     "ip                          the address of the tuning page\n"
     "battchk <0|1>               0: ignore the battery reading (no divider fitted)");
 }
@@ -407,6 +446,9 @@ void handleLine(String s) {
   else if (c == "stop") { enabled = false;  armed = false;  benchUntil = 0;  coast();  uOut = 0;  if (!quietCmd) Serial.println("stopped");  return; }
   else if (c == "go") { enabled = true;  uprightSince = 0;  if (!quietCmd) Serial.println("enabled");  return; }
   else if (c == "drive") { vTarget = constrain(v, -DRIVE_MAX, DRIVE_MAX);  driveUntil = millis() + DRIVE_HOLD_MS;  return; }
+  else if (c == "ctl") {
+    if (a == "rl" && !POLICY_LOADED) { if (!quietCmd) Serial.println("no policy: policy.h is the placeholder");  return; }
+    ctlMode = a == "rl" ? 1 : 0;  if (!quietCmd) Serial.println(ctlMode ? "policy drives" : "PID drives");  return; }
   else if (c == "orient") { orientCmd(a);  return; }
   else if (c == "mount") { memcpy(ROT, ROT_PRESET[constrain((int)v, 0, 2)], sizeof ROT);  prefs.putBytes("rot", ROT, sizeof ROT);
                            armed = false;  coast();  calibrateGyro();  orientStep = 0;  orientDescribe();  return; }
@@ -491,12 +533,18 @@ void loop() {
     armed = false;  coast();  uOut = 0;  speedModel(0);  digitalWrite(PIN_LED, (now / 500) & 1);
   } else if (armed) {
     if (th > FALL_DEG) { armed = false;  coast();  uOut = 0;  uprightSince = 0;  Serial.println("fallen: let go"); }
-    else { uOut = pidStep();  drive(uOut); }
+    else {
+      float uPid = pidStep();                              // always runs: it ramps the drive target and keeps its state warm
+      policyTick(pitch - cfg.trimDeg * DEG_TO_RAD);
+      if (ctlMode == 1 && POLICY_LOADED) { uOut = uPol;  uPrev = uPol;  uApplied = uPol; }   // the PID's motor model follows what was sent
+      else { uOut = uPid;  uApplied = uPrev; }
+      drive(uOut);
+    }
   } else {
     coast();  uOut = 0;  speedModel(0);  irSetSign(vEst / WHEEL_R - pitchRate);
     if (enabled && th < ARM_DEG) {
       if (!uprightSince) uprightSince = now ? now : 1;
-      else if (now - uprightSince > ARM_MS) { armed = true;  pidReset();  Serial.println(irPresent() ? "armed, wheel sensor in use" : "armed"); }
+      else if (now - uprightSince > ARM_MS) { armed = true;  pidReset();  policyReset();  Serial.println(irPresent() ? "armed, wheel sensor in use" : "armed"); }
     } else uprightSince = 0;
   }
   if (!lowBatt) digitalWrite(PIN_LED, armed ? HIGH : (now / 250) & 1);
