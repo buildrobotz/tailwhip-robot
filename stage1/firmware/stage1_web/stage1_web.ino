@@ -13,6 +13,10 @@
 //                      then "orient fwd" with it tilted about 30 degrees forward. Any of the 24 square mountings.
 //                      Saved. The page walks you through it. "mount <0|1|2>" sets a known body instead (0 core,
 //                      1 flat plate, 2 snap: the default until you calibrate).
+//   drive <m/s>        roll forward (+) or back (-) while balancing. It is a speed target fed into the PID's speed
+//                      and position terms; with no drive command for half a second it returns to 0, so the page
+//                      resends while a button is held. One motor, both wheels: no steering. With the target at 0
+//                      the control law is stage1_balance.ino's, unchanged. sim.py does not simulate driving.
 //   WiFi               joins your network if wifi_secrets.h exists (see wifi_secrets.h.example), else it is its
 //                      own access point. "ip" prints the address.
 //   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36): no cut-off, and u is scaled for a
@@ -89,6 +93,10 @@ const int8_t ROT_PRESET[3][3][3] = {{{0, 0, 1}, {0, -1, 0}, {1, 0, 0}},      // 
                                     {{0, 1, 0}, {0, 0, 1}, {1, 0, 0}},       // 1 flat plate: chip faces left, x up
                                     {{0, -1, 0}, {0, 0, -1}, {1, 0, 0}}};    // 2 snap: chip faces right, x up
 uint32_t benchUntil = 0, benchHalf = 0, benchN = 0, benchT = 0;  float benchU = 0;
+float vTarget = 0, vRef = 0;                                // drive: asked-for speed, and the ramped one the PID sees
+uint32_t driveUntil = 0;
+const float DRIVE_MAX = 0.40f, DRIVE_ACC = 0.30f;           // m/s, m/s^2
+const uint32_t DRIVE_HOLD_MS = 500;
 uint8_t orientStep = 0;                                     // 0 idle, 1 upright captured, 2 done, 3 failed
 char orientMsg[120] = "";
 float orientUp[3] = {0, 0, 0};
@@ -299,7 +307,7 @@ void orientCmd(const String &a) {
 // sensor x is its integral, which stops a runaway but does not hold position. With the sensor x is counted: wheel
 // edges (relative to the body) plus the change in pitch, so it holds position. The sensor's speed is too coarse
 // and too late to balance on, so v stays the model, corrected towards the measured speed over tc s if tc > 0.
-void pidReset() { integ = 0;  xEst = 0;  vEst = 0;  vCorr = 0;  uPrev = 0;  pitchPrevX = pitch; }
+void pidReset() { vTarget = 0;  vRef = 0;  integ = 0;  xEst = 0;  vEst = 0;  vCorr = 0;  uPrev = 0;  pitchPrevX = pitch; }
 void speedModel(float u) {      // every tick, armed or not, so detection and the sign always have a model speed
   const float dt = TICK_US * 1e-6f;
   vEst += (u * cfg.wNoload * WHEEL_R - vEst) * dt / V_EST_TAU;
@@ -309,19 +317,22 @@ float pidStep() {
   float th = pitch - cfg.trimDeg * DEG_TO_RAD;
   speedModel(uPrev);
   float dx = irTakeDx();
+  // Drive: the speed target ramps, and the position target moves with it, so kv and kx both pull towards it.
+  if (millis() > driveUntil) vTarget = 0;
+  vRef += constrain(vTarget - vRef, -DRIVE_ACC * dt, DRIVE_ACC * dt);
   const Gains &g = cfg.g[irPresent() ? 1 : 0];
   if (irPresent()) {                                     // ground speed = wheel relative to the body + pitch rate
     float vm = WHEEL_R * (irSigned() + pitchRate);
     if (g.tc > 0) vCorr += (vm - vEst - vCorr) * dt / g.tc;
     vUsed = vEst + vCorr;
-    xEst = constrain(xEst + WHEEL_R * (dx + pitch - pitchPrevX), -0.5f, 0.5f);
+    xEst = constrain(xEst + WHEEL_R * (dx + pitch - pitchPrevX) - vRef * dt, -0.5f, 0.5f);
   } else {
     vUsed = vEst;
-    xEst = constrain(xEst + vEst * dt, -0.5f, 0.5f);
+    xEst = constrain(xEst + (vEst - vRef) * dt, -0.5f, 0.5f);
   }
   pitchPrevX = pitch;
   integ = constrain(integ + th * dt, -0.2f, 0.2f);
-  float u = g.kp * th + g.kd * pitchRate + g.ki * integ + g.kv * vUsed + constrain(g.kx * xEst, -U_X_MAX, U_X_MAX);
+  float u = g.kp * th + g.kd * pitchRate + g.ki * integ + g.kv * (vUsed - vRef) + constrain(g.kx * xEst, -U_X_MAX, U_X_MAX);
   u = constrain(u, -1.0f, 1.0f);
   uPrev = u;
   irSetSign(vEst / WHEEL_R - pitchRate);
@@ -347,6 +358,7 @@ void help() {
     "stop | go                   balance off / on (starts off)\n"
     "orient up | orient fwd      learn the IMU mounting: held upright, then tilted 30 degrees forward\n"
     "mount <0|1|2>               or set a known body: 0 core, 1 flat plate, 2 snap\n"
+    "drive <m/s>                 roll forward (+) or back (-) for half a second; resend to keep going\n"
     "ip                          the address of the tuning page\n"
     "battchk <0|1>               0: ignore the battery reading (no divider fitted)");
 }
@@ -394,6 +406,7 @@ void handleLine(String s) {
   }
   else if (c == "stop") { enabled = false;  armed = false;  benchUntil = 0;  coast();  uOut = 0;  if (!quietCmd) Serial.println("stopped");  return; }
   else if (c == "go") { enabled = true;  uprightSince = 0;  if (!quietCmd) Serial.println("enabled");  return; }
+  else if (c == "drive") { vTarget = constrain(v, -DRIVE_MAX, DRIVE_MAX);  driveUntil = millis() + DRIVE_HOLD_MS;  return; }
   else if (c == "orient") { orientCmd(a);  return; }
   else if (c == "mount") { memcpy(ROT, ROT_PRESET[constrain((int)v, 0, 2)], sizeof ROT);  prefs.putBytes("rot", ROT, sizeof ROT);
                            armed = false;  coast();  calibrateGyro();  orientStep = 0;  orientDescribe();  return; }

@@ -36,6 +36,7 @@ def command(c):
     elif k == 'edit': S['edit'] = 1 if a == 'ir' else 0
     elif k in ('dz', 'trim', 'wnl'): S[k] = v
     elif k == 'dir': S['dir'] = -1 if v < 0 else 1
+    elif k == 'drive': S['trim'] = S['trim']  # accepted, nothing to show
     elif k == 'stop': S['enabled'] = 0
     elif k == 'go': S['enabled'] = 1
     elif k == 'orient':

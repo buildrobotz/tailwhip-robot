@@ -163,6 +163,8 @@ canvas{width:100%;height:170px;display:block}
 .stat span{color:var(--mute);font-size:12px}
 .lg{font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:10px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
 #oflex{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#oflex>div{flex:1;min-width:240px}#otext{margin:0}
+#dflex{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dbtn{font-size:17px;font-weight:600;padding:16px 26px;touch-action:none;user-select:none;-webkit-user-select:none}
+.dbtn.on{background:var(--a);color:#fff;border-color:var(--a)}
 details{margin-top:6px}summary{cursor:pointer;color:var(--mute)}
 ul{margin:6px 0 0;padding-left:18px}
 </style></head><body><main>
@@ -197,6 +199,15 @@ ul{margin:6px 0 0;padding-left:18px}
       <div class="btns"><button id="obtn"></button><button id="ocancel">Cancel</button></div>
     </div>
   </div>
+</div>
+<div class="card wide">
+  <h2>Drive</h2>
+  <div id="dflex">
+    <button class="dbtn" id="dback">&larr; Back</button>
+    <button class="dbtn" id="dfwd">Forward &rarr;</button>
+    <label>speed <input type="range" id="dspd" min="0.03" max="0.30" step="0.01" value="0.08"> <span class="num" id="dval">0.08</span> m/s</label>
+  </div>
+  <p class="hint" style="margin:8px 0 0">Hold a button, or the left / right arrow key, while it is balancing. Let go and it stops. Start slow.</p>
 </div>
 <div class="card wide">
   <h2>Last 10 seconds</h2>
@@ -256,10 +267,28 @@ rows($('gains'),G,(k,v)=>cmd('edit '+(setSel?'ir':'imu')).then(()=>cmd(k+' '+v))
 rows($('other'),O,(k,v)=>cmd(k+' '+v));
 function put(k,v){ if(Date.now()-(busy[k]||0)<1500||document.activeElement===$('n_'+k))return; $('r_'+k).value=v; $('n_'+k).value=+(+v).toFixed(4) }
 $('set').onchange=e=>{setSel=+e.target.value;busy={}};
-$('stop').onclick=()=>cmd('stop');
+$('stop').onclick=()=>{drive(0);cmd('stop')};
 $('go').onclick=()=>cmd('go');
 $('dir').onclick=()=>st&&cmd('dir '+(-st.dir));
 $('dflt').onclick=()=>{if(confirm('Put every gain back to the simulator defaults?'))cmd('defaults')};
+// Drive: hold to go. The robot drops the speed target 0.5 s after the last "drive", so resend while held.
+let dsign=0,dtimer=0;
+function drive(sg){
+  if(sg===dsign)return;
+  dsign=sg;clearInterval(dtimer);
+  $('dfwd').classList.toggle('on',sg>0);$('dback').classList.toggle('on',sg<0);
+  const send=()=>cmd('drive '+(dsign*+$('dspd').value).toFixed(2));
+  send();if(sg)dtimer=setInterval(send,150);
+}
+for(const [id,sg] of [['dfwd',1],['dback',-1]]){const b=$(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);drive(sg)});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>drive(0));
+  b.addEventListener('contextmenu',e=>e.preventDefault());}
+$('dspd').oninput=e=>$('dval').textContent=(+e.target.value).toFixed(2);
+document.addEventListener('keydown',e=>{if(e.target.type==='number')return;
+  if(e.code==='ArrowRight'){e.preventDefault();drive(1)}else if(e.code==='ArrowLeft'){e.preventDefault();drive(-1)}});
+document.addEventListener('keyup',e=>{if(e.code==='ArrowRight'||e.code==='ArrowLeft')drive(0)});
+window.addEventListener('blur',()=>drive(0));
 // IMU mounting: two poses. owiz: 0 idle, 1 asking for upright, 2 asking for the tilt. The robot's answer is s.orient.
 let owiz=0,owait=0;
 $('obtn').onclick=()=>{
