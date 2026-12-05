@@ -19,7 +19,7 @@ gets up by itself and survives a shove" is what the rest of the project teaches.
 
 ## Where to start: Teeter, then the full robot
 
-Build **[Teeter](https://buildrobotz.github.io/teeter-robot/)** first. It is the one-motor balancer, a separate robot with its own website; Tailwhip reuses its electronics
+Build **[Teeter](https://teeter.buildrobotz.com/)** first. It is the one-motor balancer, a separate robot with its own website; Tailwhip reuses its electronics
 and firmware. Teeter has one TT motor with a wheel on each end of its shaft, two 18650s,
 an ESP32, an IMU and a motor driver, kept upright by a PID loop. Its one job is to show that a TT motor is fast enough
 to balance a body, before you build a robot that depends on it. Stage 2 (two motors, the body held at a lean by a

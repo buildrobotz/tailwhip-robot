@@ -20,7 +20,7 @@ REPO_URL = 'https://github.com/buildrobotz/tailwhip-robot'
 DOMAIN = 'tailwhip.buildrobotz.com'
 import os
 ANIM = pathlib.Path(os.environ.get('TAILWHIP_ANIM', 'visual/out/tailwhip_demo.mp4')).expanduser()
-TEETER_URL = 'https://buildrobotz.github.io/teeter-robot/'   # Teeter, the one-motor balancer to build first (site root only)
+TEETER_URL = 'https://teeter.buildrobotz.com/'   # Teeter, the one-motor balancer to build first (site root only)
 MOVED_TO_TEETER = ('stage1', 'stage1-snap', 'stage1-wiring', 'stage1-print', 'stage1-firmware', 'stage1-sim', 'stage1-design')
 VIDEOS = ('sim_demo.mp4', 'design_animation.mp4')     # published videos kept when their sources are not on this machine
 

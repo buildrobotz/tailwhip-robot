@@ -20,7 +20,7 @@ from this repo, walks through it page by page: **https://tailwhip.buildrobotz.co
 ## Start with Teeter
 
 Teeter is the one-motor balancer to build first; Tailwhip reuses its electronics and firmware. It is a separate
-robot with its own repo and website: [https://buildrobotz.github.io/teeter-robot/](https://buildrobotz.github.io/teeter-robot/). It has one dual-shaft TT motor, a wheel on each end, two 18650s,
+robot with its own repo and website: [https://teeter.buildrobotz.com/](https://teeter.buildrobotz.com/). It has one dual-shaft TT motor, a wheel on each end, two 18650s,
 an ESP32, an MPU-6050 and an MX1508, kept upright by a PID loop. Its one job is to prove a TT motor is fast enough
 to balance a body. Stage 2 (two motors, the body held at a lean by a fixed weight) is planned but not designed yet;
 stage 3 is the full Tailwhip.
@@ -54,7 +54,7 @@ python -m venv .venv && .venv/bin/pip install mujoco gymnasium stable-baselines3
 
 ## Building one
 
-Build [Teeter](https://buildrobotz.github.io/teeter-robot/) first and get it to pass: 60 s standing, a recovery from 8 degrees, light pokes. Then follow the build plan (`docs/build.md`, or the Build plan page on the
+Build [Teeter](https://teeter.buildrobotz.com/) first and get it to pass: 60 s standing, a recovery from 8 degrees, light pokes. Then follow the build plan (`docs/build.md`, or the Build plan page on the
 website). In short: order the parts,
 measure your TT motor and wheel, print, build the power system on the bench with a meter, assemble, run every bench
 test, drive it on its tail, tune the PID balancer, then run the policy from the laptop and finally on the robot.
