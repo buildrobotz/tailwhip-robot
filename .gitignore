@@ -10,3 +10,4 @@ sim/out/
 sim/*.log
 sim/policies/*_v*.zip
 sim/eval_*.json
+wifi_secrets.h

@@ -230,12 +230,14 @@ It reads the wheel sensor on GPIO 34 if one is plugged in and working, and runs 
 - `firmware/stage1_motor_test/`: the motor and nothing else. Wheels off the ground, flash, and it runs forward
   5 s, stops, runs back 5 s, stops. No IMU and no saved settings, so a wheel that does not turn is a motor, driver
   or power fault. Flash this first.
-- `firmware/stage1_web/`: the balance sketch with a tuning page. The robot is its own WiFi network
-  (`tailwhip-stage1`, password in `web_ui.ino`); join it and open `http://192.168.4.1`. Sliders for every gain,
+- `firmware/stage1_web/`: the balance sketch with a tuning page. Copy `wifi_secrets.h.example` to
+  `wifi_secrets.h` (ignored by git) with your network's name and password and the robot joins it: open
+  `http://tailwhip.local` or the address it prints on serial. Without that file it is its own WiFi network
+  (`tailwhip-stage1`, password in `web_ui.ino`) at `http://192.168.4.1`. Sliders for every gain,
   trim and dead zone, a live plot of pitch and motor command, a STOP button (space bar), the motor test, save to
   flash, and a CSV of the last 20 s. The motor stays off until you press Enable. The filter and PID are the same
-  lines as `stage1_balance.ino`; the page only sends the serial commands. The IMU mounting is picked on the page
-  (snap body by default) instead of at compile time, and the low-battery cut-off can be switched off if the
+  lines as `stage1_balance.ino`; the page only sends the serial commands. The IMU mounting is learned on the page
+  in two poses (held upright, then tilted forward), so the GY-521 can sit any square way round, and the low-battery cut-off can be switched off if the
   divider on GPIO 36 is not fitted. `python3 firmware/stage1_web/mock_server.py` serves the page with a fake
   robot, for working on the page without the hardware.
 

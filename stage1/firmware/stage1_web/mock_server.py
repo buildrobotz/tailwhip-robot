@@ -11,7 +11,7 @@ from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 T0 = time.time()
-S = dict(enabled=0, mount=2, battchk=1, dz=0.10, trim=0.0, wnl=21.0, dir=1, edit=0,
+S = dict(enabled=0, orient=0, omsg='Chip x points up, y back, z right', battchk=1, dz=0.10, trim=0.0, wnl=21.0, dir=1, edit=0,
          g=[[1.62, 0.37, 0.0, 2.4202, 0.1372, 0.0], [1.791, 0.304, 0.0, 2.086, 0.539, 0.0]])
 NAMES = ['kp', 'kd', 'ki', 'kv', 'kx', 'tc']
 LOG = []
@@ -38,7 +38,11 @@ def command(c):
     elif k == 'dir': S['dir'] = -1 if v < 0 else 1
     elif k == 'stop': S['enabled'] = 0
     elif k == 'go': S['enabled'] = 1
-    elif k == 'mount': S['mount'] = int(v)
+    elif k == 'orient':
+        if a == 'up': S['orient'], S['omsg'] = 1, 'Upright recorded'
+        elif a == 'fwd' and S['orient'] == 1: S['orient'], S['omsg'] = 2, 'Chip x points down, y forward, z left'
+        elif a == 'fwd': S['orient'], S['omsg'] = 3, 'Do the upright pose first'
+        else: S['orient'] = 0
     elif k == 'battchk': S['battchk'] = int(v != 0)
 
 
@@ -63,7 +67,7 @@ class H(BaseHTTPRequestHandler):
             s = [sample(n) for n in range(since, seq)]
             self.out(200, 'application/json', json.dumps(dict(
                 seq=seq, armed=S['enabled'], enabled=S['enabled'], imu=1, low=0, battchk=S['battchk'], bench=0, vbat=7.9,
-                pitch=s[-1][1] if s else 0.0, mount=S['mount'], inuse=0, ir=0, dz=S['dz'], trim=S['trim'], wnl=S['wnl'],
+                pitch=s[-1][1] if s else 0.0, orient=S['orient'], omsg=S['omsg'], inuse=0, ir=0, dz=S['dz'], trim=S['trim'], wnl=S['wnl'],
                 dir=S['dir'], g=S['g'], s=s)))
         else:
             self.out(404, 'text/plain', 'not found')

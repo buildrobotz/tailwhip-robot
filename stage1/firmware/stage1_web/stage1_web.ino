@@ -9,8 +9,12 @@
 //
 // Differences from stage1_balance.ino, all outside the control law:
 //   stop | go          balance disabled / enabled. Starts disabled.
-//   mount <0..6>       how the GY-521 is mounted: 0 core body, 1 flat-plate body, 2 snap body (default); with the
-//                      chip's x arrow pointing DOWN: 3 chip faces right, 4 left, 5 forward, 6 back. Saved.
+//   orient up | fwd    learn how the GY-521 is mounted, in two poses: "orient up" with the robot held upright,
+//                      then "orient fwd" with it tilted about 30 degrees forward. Any of the 24 square mountings.
+//                      Saved. The page walks you through it. "mount <0|1|2>" sets a known body instead (0 core,
+//                      1 flat plate, 2 snap: the default until you calibrate).
+//   WiFi               joins your network if wifi_secrets.h exists (see wifi_secrets.h.example), else it is its
+//                      own access point. "ip" prints the address.
 //   battchk <0|1>      0 = ignore the battery reading (no divider on GPIO 36): no cut-off, and u is scaled for a
 //                      7.4 V pack instead of the measured one. Saved.
 //   The page gets 50 Hz samples from a ring buffer; /log.csv downloads the last 20 s.
@@ -78,7 +82,16 @@ float pitch = 0, pitchRate = 0, vbat = 0;
 float integ = 0, xEst = 0, vEst = 0, vCorr = 0, vUsed = 0, uPrev = 0, uOut = 0, pitchPrevX = 0;
 uint32_t uprightSince = 0, lowSince = 0;
 bool enabled = false, battChk = true, quietCmd = false;     // web sketch: see the top of the file
-uint8_t mount = 2;                                          // see "mount" at the top of the file
+// How the chip sits on the robot: row i is body axis i (x forward, y left, z up) written in chip axes, entries
+// 0 or +-1. Default: the snap body. Set by "orient up" + "orient fwd", or by "mount".
+int8_t ROT[3][3] = {{0, -1, 0}, {0, 0, -1}, {1, 0, 0}};
+const int8_t ROT_PRESET[3][3][3] = {{{0, 0, 1}, {0, -1, 0}, {1, 0, 0}},      // 0 core: chip faces forward, x up
+                                    {{0, 1, 0}, {0, 0, 1}, {1, 0, 0}},       // 1 flat plate: chip faces left, x up
+                                    {{0, -1, 0}, {0, 0, -1}, {1, 0, 0}}};    // 2 snap: chip faces right, x up
+uint32_t benchUntil = 0, benchHalf = 0, benchN = 0, benchT = 0;  float benchU = 0;
+uint8_t orientStep = 0;                                     // 0 idle, 1 upright captured, 2 done, 3 failed
+char orientMsg[120] = "";
+float orientUp[3] = {0, 0, 0};
 
 // ---------------------------------------------------------------- PWM, core 2.x and 3.x
 void pwmAttach(uint8_t pin, uint8_t ch) {
@@ -179,30 +192,20 @@ bool initImu() {
       && wr8(0x1C, 0x08);     // +-4 g
 }
 inline int16_t be16(const uint8_t *b) { return (int16_t)(((uint16_t)b[0] << 8) | b[1]); }
-// Body frame: x forward, y left, z up. The GY-521 sits on the front of the core with the chip facing forward and
-// its x axis up, so body x = chip z, body y = -chip y, body z = chip x. Mounted differently? Change these lines.
-// Flat-plate body (flat.py): the GY-521 lies on the outside of the left plate, chip facing left, its x axis still
-// up, so body x = chip y, body y = chip z, body z = chip x. Set FLAT_PLATE_BODY to 1 for that body.
-// Snap-together body (snap.py): the IMU is on the back of the spine, facing the robot's right, chip x up,
-// so body x = -chip y, body y = -chip z, body z = chip x. Here the body is picked at run time: "mount".
-bool readImu(float acc[3], float gyr[3]) {
+// Body frame: x forward, y left, z up. ROT turns chip readings into body readings.
+bool readRaw(float a[3], float g[3]) {                      // chip axes: g, deg/s
   uint8_t b[14];
   if (!rd(0x3B, b, 14)) return false;
-  float ax = be16(b) / ACC_LSB, ay = be16(b + 2) / ACC_LSB, az = be16(b + 4) / ACC_LSB;
-  float gx = be16(b + 8) / GYR_LSB, gy = be16(b + 10) / GYR_LSB, gz = be16(b + 12) / GYR_LSB;
-  // Body axes in chip axes: x forward, z up, y = z cross x. Mounts 0-2 have chip x up, 3-6 have chip x down.
-  float cx, cy, cz, sx, sy, sz;                // cx..: chip readings picked for body x, y, z (accel); s..: gyro
-  switch (mount) {
-    case 0:  cx =  az; cy = -ay; cz =  ax;  sx =  gz; sy = -gy; sz =  gx;  break;   // core body
-    case 1:  cx =  ay; cy =  az; cz =  ax;  sx =  gy; sy =  gz; sz =  gx;  break;   // flat-plate body
-    default: cx = -ay; cy = -az; cz =  ax;  sx = -gy; sy = -gz; sz =  gx;  break;   // 2: snap body
-    case 3:  cx =  ay; cy = -az; cz = -ax;  sx =  gy; sy = -gz; sz = -gx;  break;   // x down, chip faces right
-    case 4:  cx = -ay; cy =  az; cz = -ax;  sx = -gy; sy =  gz; sz = -gx;  break;   // x down, chip faces left
-    case 5:  cx =  az; cy =  ay; cz = -ax;  sx =  gz; sy =  gy; sz = -gx;  break;   // x down, chip faces forward
-    case 6:  cx = -az; cy = -ay; cz = -ax;  sx = -gz; sy = -gy; sz = -gx;  break;   // x down, chip faces back
+  for (int k = 0; k < 3; k++) { a[k] = be16(b + 2 * k) / ACC_LSB;  g[k] = be16(b + 8 + 2 * k) / GYR_LSB; }
+  return true;
+}
+bool readImu(float acc[3], float gyr[3]) {
+  float a[3], g[3];
+  if (!readRaw(a, g)) return false;
+  for (int i = 0; i < 3; i++) {
+    acc[i] = ROT[i][0] * a[0] + ROT[i][1] * a[1] + ROT[i][2] * a[2];
+    gyr[i] = (ROT[i][0] * g[0] + ROT[i][1] * g[1] + ROT[i][2] * g[2]) * DEG_TO_RAD;
   }
-  acc[0] = cx;  acc[1] = cy;  acc[2] = cz;
-  gyr[0] = sx * DEG_TO_RAD;  gyr[1] = sy * DEG_TO_RAD;  gyr[2] = sz * DEG_TO_RAD;
   return true;
 }
 // Pitch, + = leaning forward: at rest the accelerometer reads (-sin p, 0, cos p) g in the body frame.
@@ -233,6 +236,60 @@ bool calibrateGyro() {      // hold it still: 1 s of samples, thrown away if it 
     Serial.println("gyro cal: it moved, trying again");
   }
   return false;
+}
+
+// ---------------------------------------------------------------- learning the IMU mounting
+// Two poses, accelerometer only. Upright: gravity lies along the chip axis that is the robot's up. Tilted forward:
+// the reading moves towards minus the robot's forward axis (at rest it is (-sin p, 0, cos p) in the body frame).
+// The answer is snapped to the nearest chip axis, so a hand that is a few degrees off does not matter.
+bool orientCapture(float out[3]) {                          // 0.3 s average of the raw accelerometer; false if it moved
+  double s[3] = {0, 0, 0}, s2 = 0;  int n = 0;  float a[3], g[3];
+  for (int i = 0; i < 120; i++) {
+    if (readRaw(a, g)) { for (int k = 0; k < 3; k++) s[k] += a[k];  s2 += g[0] * g[0] + g[1] * g[1] + g[2] * g[2];  n++; }
+    delayMicroseconds(2500);
+  }
+  if (n < 90) { snprintf(orientMsg, sizeof orientMsg, "IMU not answering");  return false; }
+  for (int k = 0; k < 3; k++) out[k] = s[k] / n;
+  float norm = sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+  if (fabsf(norm - 1.0f) > 0.15f || s2 / n > 3.0f * 100.0f) {     // more than about 10 deg/s rms: it is moving
+    snprintf(orientMsg, sizeof orientMsg, "It moved. Hold it still and try again");  return false; }
+  return true;
+}
+void orientDescribe() {                                     // "chip x points down, y forward, z left"
+  const char *POS[3] = {"forward", "left", "up"}, *NEG[3] = {"back", "right", "down"}, *AX = "xyz";
+  int n = snprintf(orientMsg, sizeof orientMsg, "Chip");
+  for (int k = 0; k < 3; k++)
+    for (int i = 0; i < 3; i++)
+      if (ROT[i][k]) n += snprintf(orientMsg + n, sizeof orientMsg - n, "%s %c points %s", k ? "," : "", AX[k], ROT[i][k] > 0 ? POS[i] : NEG[i]);
+}
+void orientCmd(const String &a) {
+  enabled = false;  armed = false;  benchUntil = 0;  coast();  uOut = 0;
+  if (a == "up") {
+    orientStep = 3;
+    if (!orientCapture(orientUp)) return;
+    int k = fabsf(orientUp[0]) > fabsf(orientUp[1]) ? 0 : 1;  if (fabsf(orientUp[2]) > fabsf(orientUp[k])) k = 2;
+    if (fabsf(orientUp[k]) < 0.85f) { snprintf(orientMsg, sizeof orientMsg, "Not upright: no chip axis is within 30 degrees of vertical");  return; }
+    orientStep = 1;  snprintf(orientMsg, sizeof orientMsg, "Upright recorded");
+  } else if (a == "fwd" && orientStep == 1) {
+    float t[3];
+    orientStep = 3;
+    if (!orientCapture(t)) return;
+    int kz = fabsf(orientUp[0]) > fabsf(orientUp[1]) ? 0 : 1;  if (fabsf(orientUp[2]) > fabsf(orientUp[kz])) kz = 2;
+    int ka = (kz + 1) % 3, kb = (kz + 2) % 3;               // the two horizontal chip axes
+    if (fabsf(t[kb]) > fabsf(t[ka])) { int q = ka;  ka = kb;  kb = q; }
+    if (fabsf(t[ka]) < 0.17f) { snprintf(orientMsg, sizeof orientMsg, "Not tilted enough: lean it about 30 degrees forward");  return; }
+    if (fabsf(t[ka]) < 2.0f * fabsf(t[kb])) { snprintf(orientMsg, sizeof orientMsg, "Tilted diagonally: lean it straight forward, not sideways");  return; }
+    int8_t z[3] = {0, 0, 0}, x[3] = {0, 0, 0};
+    z[kz] = orientUp[kz] > 0 ? 1 : -1;
+    x[ka] = t[ka] > 0 ? -1 : 1;                             // leaning forward reads minus forward
+    for (int k = 0; k < 3; k++) { ROT[0][k] = x[k];  ROT[2][k] = z[k]; }
+    ROT[1][0] = z[1] * x[2] - z[2] * x[1];  ROT[1][1] = z[2] * x[0] - z[0] * x[2];  ROT[1][2] = z[0] * x[1] - z[1] * x[0];   // y = z cross x
+    prefs.putBytes("rot", ROT, sizeof ROT);
+    calibrateGyro();                                        // new axes: new bias, new starting pitch
+    orientStep = 2;  orientDescribe();
+  } else if (a == "fwd") { orientStep = 3;  snprintf(orientMsg, sizeof orientMsg, "Do the upright pose first");
+  } else { orientStep = 0;  orientDescribe(); }
+  if (!quietCmd) Serial.println(orientMsg);
 }
 
 // ---------------------------------------------------------------- PID
@@ -288,7 +345,9 @@ void help() {
     "motor <u> <ms>              bench: run the motor at u (-1..1) for ms, robot off the ground\n"
     "cal                         recalibrate the gyro (hold it still)\n"
     "stop | go                   balance off / on (starts off)\n"
-    "mount <0..6>                 IMU mounting: 0 core, 1 flat plate, 2 snap body; chip x DOWN, chip facing 3 right, 4 left, 5 forward, 6 back\n"
+    "orient up | orient fwd      learn the IMU mounting: held upright, then tilted 30 degrees forward\n"
+    "mount <0|1|2>               or set a known body: 0 core, 1 flat plate, 2 snap\n"
+    "ip                          the address of the tuning page\n"
     "battchk <0|1>               0: ignore the battery reading (no divider fitted)");
 }
 void showIr() {
@@ -307,7 +366,6 @@ void show() {
                 armed ? "armed" : "waiting", lowBatt ? " LOW BATTERY" : "");
   showIr();
 }
-uint32_t benchUntil = 0, benchHalf = 0, benchN = 0, benchT = 0;  float benchU = 0;
 void handleLine(String s) {
   s.trim();  if (!s.length()) return;
   int sp = s.indexOf(' ');
@@ -336,8 +394,10 @@ void handleLine(String s) {
   }
   else if (c == "stop") { enabled = false;  armed = false;  benchUntil = 0;  coast();  uOut = 0;  if (!quietCmd) Serial.println("stopped");  return; }
   else if (c == "go") { enabled = true;  uprightSince = 0;  if (!quietCmd) Serial.println("enabled");  return; }
-  else if (c == "mount") { mount = constrain((int)v, 0, 6);  prefs.putUChar("mount", mount);  armed = false;  coast();
-                           calibrateGyro();  return; }      // new axes: new bias, new starting pitch
+  else if (c == "orient") { orientCmd(a);  return; }
+  else if (c == "mount") { memcpy(ROT, ROT_PRESET[constrain((int)v, 0, 2)], sizeof ROT);  prefs.putBytes("rot", ROT, sizeof ROT);
+                           armed = false;  coast();  calibrateGyro();  orientStep = 0;  orientDescribe();  return; }
+  else if (c == "ip") { webInfo();  return; }
   else if (c == "battchk") { battChk = v != 0;  prefs.putBool("battchk", battChk);  lowBatt = false;  lowSince = 0;  return; }
   else if (c == "help") { help();  return; }
   else if (c != "show") { if (!quietCmd) Serial.println("? type help");  return; }
@@ -363,7 +423,10 @@ void setup() {
   prefs.begin("stage1", false);
   Config c;
   if (prefs.getBytes("cfg", &c, sizeof(c)) == sizeof(c) && c.version == CFG_VERSION) cfg = c;
-  mount = prefs.getUChar("mount", 2);  battChk = prefs.getBool("battchk", true);
+  int8_t r[3][3];
+  if (prefs.getBytes("rot", r, sizeof r) == sizeof r) memcpy(ROT, r, sizeof ROT);
+  orientDescribe();
+  battChk = prefs.getBool("battchk", true);
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
   Wire.setTimeOut(3);
   delay(100);
