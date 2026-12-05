@@ -213,7 +213,7 @@ ul{margin:6px 0 0;padding-left:18px}
 <div class="card wide">
   <h2>Last 10 seconds</h2>
   <canvas id="c1"></canvas>
-  <div class="lg"><i style="background:var(--a)"></i>pitch, &plusmn;10 deg <i style="background:var(--b)"></i>motor command, &plusmn;1 <span id="pollg"><i style="background:var(--go)"></i>what the policy would command (dashed when it is not driving)</span></div>
+  <div class="lg"><i style="background:var(--a)"></i>pitch, &plusmn;10 deg <i style="background:var(--b)"></i>motor command, &plusmn;1 <span id="pollg"><i style="background:var(--go)"></i>what the policy would command (dashed when it is not driving); one policy step takes <span class="num" id="pus">-</span> ms of the 2.5 ms tick</span></div>
 </div>
 <div class="card">
   <h2>Gains <select id="set"><option value="0">no wheel sensor (imu)</option><option value="1">with wheel sensor (ir)</option></select></h2>
@@ -363,7 +363,7 @@ async function poll(){
     orient(s);
     if(document.activeElement!==$('ctl'))$('ctl').value=s.ctl?'rl':'pid';
     $('ctl').options[1].disabled=!s.pol;$('ctl').options[1].textContent=s.pol?'RL policy':'RL policy (none loaded)';
-    $('pollg').hidden=!s.pol;$('ctlbox').title=s.pol?'policy step '+s.pus+' us':'';
+    $('pollg').hidden=!s.pol;$('pus').textContent=(s.pus/1000).toFixed(2);
     $('battchk').checked=!!s.battchk;
     draw();
   }catch(e){$('status').textContent='No connection to the robot';$('status').style.color='var(--stop)'}

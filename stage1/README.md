@@ -245,7 +245,10 @@ It reads the wheel sensor on GPIO 34 if one is plugged in and working, and runs 
   `firmware/stage1_web/policy.h`). The web sketch runs it in shadow beside the PID and can hand over to it.
   Trained and tested in simulation only: see `rl/README.md`.
 
-Both compile for "ESP32 Dev Module" (esp32 core 3.3); neither has run on a robot yet.
+All compile for "ESP32 Dev Module" (esp32 core 3.3). On the snap-body robot so far (2026-12-04): `stage1_web`
+balances on the PID, hand-tuned through the page (kp 1.6, kd 0.19, ki 0.21, kv 2.01, kx 0.137, dz 0.005), and
+drives forward and back. Not yet run on the robot: the policy in `stage1_web` (shadow or driving), and
+`stage1_balance` itself.
 
 ## Bring-up
 
