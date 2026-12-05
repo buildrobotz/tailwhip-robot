@@ -1,0 +1,13 @@
+{
+ "standing still, 20 s": {
+  "policy": " 59 of 60   wobble  1.19 deg   drift    17 cm   command change 0.042",
+  "pid_sim": " 56 of 60   wobble  1.64 deg   drift    37 cm   command change 0.054",
+  "pid_robot": " 38 of 60   wobble  1.15 deg   drift    98 cm   command change 0.004"
+ },
+ "released at 5 deg, shoved twice (30 mN s), 12 s": {
+  "policy": " 56 of 60   wobble  1.83 deg   drift    16 cm   command change 0.051",
+  "pid_sim": " 52 of 60   wobble  2.45 deg   drift    34 cm   command change 0.046",
+  "pid_robot": " 34 of 60   wobble  2.42 deg   drift    70 cm   command change 0.006"
+ },
+ "drive 0.15 m/s for 5 s, then stop": "policy  59 of 60 stay up   speed while driving 0.11 m/s (asked 0.15)   speed 3 s after stopping 0.02 m/s"
+}

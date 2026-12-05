@@ -25,6 +25,7 @@ FRAME, STACK = 6, 3
 FILTER_TAU, ACC_GATE, V_EST_TAU = 0.5, 0.25, 0.08
 W_MODEL, R_WHEEL = 21.0, 0.0325             # the policy's motor model is fixed: it does not follow the page's "wnl"
 DRIVE_ACC, DRIVE_MAX = 0.30, 0.40
+W_SMOOTH = 3.0                              # reward lost per (change in command)^2: bang-bang survives in sim and hammers the gearbox
 SCALE = np.array([1.0, 1 / 5.0, 1 / 0.5, 1 / 0.25, 1 / 0.3, 1.0], np.float32)
 FIT = os.path.join(STAGE1, 'out', 'fit.json')
 
@@ -114,7 +115,7 @@ class Stage1Env(gym.Env):
         pitch = pl.pitch; x_err = pl.x - self.x_ref
         up = np.exp(-(pitch / 0.12) ** 2)
         r = (0.6 * up + 0.4 * up * np.exp(-((pl.v - fw.vref) / 0.10) ** 2)
-             - 0.3 * min(abs(x_err), 1.0) - 0.02 * a * a - 0.4 * da * da - 0.01 * pl.pitch_rate ** 2)
+             - 0.3 * min(abs(x_err), 1.0) - 0.02 * a * a - W_SMOOTH * da * da - 0.01 * pl.pitch_rate ** 2)
         fell = abs(pitch) > FALL
         if fell:
             r -= 10.0

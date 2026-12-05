@@ -20,6 +20,24 @@ target, so it balances and rolls forward or back.
 | `export_policy.py` | Turns the policy into `../firmware/stage1_web/policy.h` and checks the numbers match. |
 | `fit.py` | Takes logs of the real robot standing on the PID and narrows the ranges `env.py` randomises over. |
 
+## Where it stands (2026-12-04)
+
+`policies/stage1.zip`: 8 M steps, then 4 M more with a heavier penalty on command jumps. On 60 random simulated
+robots (`evaluate.py`, full table in `../out/rl_eval.json`):
+
+| Test | Policy | PID, simulator's gains | PID, gains tuned on the robot |
+|---|---|---|---|
+| Standing still 20 s: stay up | 59 of 60 | 56 of 60 | 38 of 60 |
+| ... wobble, drift | 1.19 deg, 17 cm | 1.64 deg, 37 cm | 1.15 deg, 98 cm |
+| Released at 5 deg, shoved twice: stay up | 56 of 60 | 52 of 60 | 34 of 60 |
+| Command change per tick (rms) | 0.042 | 0.054 | 0.004 |
+| Drive 0.15 m/s for 5 s, then stop | 59 of 60 up, 0.11 m/s | not simulated | not simulated |
+
+Two warnings in that table. The robot's own gains fail on a third of the simulated robots, so the simulator is not
+the robot yet. And the policy's command is ten times busier than the hand-tuned PID's; the simulator's default PID
+was that busy too, and on the real robot it jittered. Expect the same from this policy until the simulator is
+fitted and it is retrained.
+
 ## What the policy sees
 
 Six numbers, computed in the firmware by the same lines `env.py` uses, three time steps stacked (18 inputs):

@@ -241,6 +241,10 @@ It reads the wheel sensor on GPIO 34 if one is plugged in and working, and runs 
   divider on GPIO 36 is not fitted. `python3 firmware/stage1_web/mock_server.py` serves the page with a fake
   robot, for working on the page without the hardware.
 
+- `rl/`: a learned policy in place of the PID (training environment, trainer, evaluation, export to
+  `firmware/stage1_web/policy.h`). The web sketch runs it in shadow beside the PID and can hand over to it.
+  Trained and tested in simulation only: see `rl/README.md`.
+
 Both compile for "ESP32 Dev Module" (esp32 core 3.3); neither has run on a robot yet.
 
 ## Bring-up
