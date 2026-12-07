@@ -178,21 +178,43 @@ def eval_facts():
     return json.loads(p.read_text()) if p.exists() else None
 
 
+
+VIEWER_JS = """<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="assets/viewer.js"></script>"""
+
+def hero(video_url, poster, cap, models):
+    """The front page opening: the robot in motion (footage of the real robot when there is some, an animation
+    until then) beside a 3D view of the assembled robot that the reader can turn."""
+    p = f" poster=\"{poster}\"" if poster else ""
+    return (f"<section class=\"hero2\"><figure><video src=\"{video_url}\"{p} autoplay muted loop playsinline controls preload=\"metadata\"></video>"
+            f"<figcaption>{cap}</figcaption></figure>"
+            "<figure><div class=\"viewer\" data-models=\x27" + json.dumps(models) + "\x27><canvas class=\"view\"></canvas>"
+            "<span class=\"hint\">drag to turn · scroll to zoom</span></div><div class=\"bar vbar\"></div>"
+            "<figcaption>The design in 3D. Drag to turn it.</figcaption></figure></section>")
+
 # ------------------------------------------------------------------------------------------- pages
 def p_index():
     sim_v = copy_file(ROOT / 'sim' / 'out' / 'demo.mp4', 'assets/video/sim_demo.mp4') or published('assets/video/sim_demo.mp4')
     anim_v = copy_file(ANIM, 'assets/video/design_animation.mp4') or published('assets/video/design_animation.mp4')
     sim_poster = copy_img(ROOT / 'sim' / 'out' / 'demo_poster.png', 'sim_poster', 960)
     anim_poster = copy_img(ROOT / 'visual' / 'out' / 'anim_poster.png', 'anim_poster', 960)
-    vids = (video(sim_v, sim_poster, 'The trained policy in MuJoCo, on the simulated robot with its sloppy gearboxes, coarse encoders and radio delay. '
-                  'Rest, rear up, balance, drive, turn, take two shoves, lie back down. Nothing is scripted except the commands.', 'Simulation, trained policy')
-            + video(anim_v, anim_poster, 'The design, animated in Blender from the CAD: what the finished robot should look like. Kinematic, not physics: the timing is hand-chosen.', 'Design animation'))
+    models = []
+    for label, n in (('Balancing', 'assembled_upright.glb'), ('Resting on the tail', 'assembled_rest.glb')):
+        if copy_file(ROOT / 'cad' / 'out' / n, 'models/' + n):
+            models.append(dict(label=label, file='models/' + n))
+    top = hero(anim_v, anim_poster, 'The design, animated in Blender from the CAD: what the finished robot should look like. '
+               'Kinematic, not physics: the timing is hand-chosen. An animation; the robot is not built yet.', models)
+    vids = video(sim_v, sim_poster, 'The trained policy in MuJoCo, on the simulated robot with its sloppy gearboxes, coarse encoders and radio delay. '
+                 'Rest, rear up, balance, drive, turn, take two shoves, lie back down. Nothing is scripted except the commands.', 'Simulation, trained policy')
     facts = json.loads((ROOT / 'site' / 'facts.json').read_text())
     cards = ''.join(f'<a href="{s}.html"><b>{l}</b><span>{d}</span></a>' for s, l, _, d in PAGES[1:])
     teeter = (f'<a href="{TEETER_URL}"><b>Teeter (separate robot)</b><span>The one-motor PID balancer to build first. '
               'Tailwhip reuses its electronics and firmware.</span></a>')
-    return f'''
-<section class="videos">{vids}</section>
+    return top + f'''
+<section class="videos one">{vids}</section>
 <dl class="facts">{''.join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in facts.items())}</dl>
 {status_note()}
 <section class="prose">{md(doc('overview.md'))}</section>
@@ -355,6 +377,8 @@ def main():
     for slug, *_ in PAGES:
         r = globals()['p_' + slug.replace('-', '_')]()
         body, scripts = r if isinstance(r, tuple) else (r, '')
+        if slug == 'index':
+            scripts = VIEWER_JS
         body = re.sub(r'(src|href)="(?:\./)?(schematic\.svg|wiring\.svg|perfboard\.svg|electronics\.json)"', r'\1="assets/\2"', body)
         body = re.sub(r'(src|href)="\.\./cad/out/([\w-]+)\.png"', r'\1="assets/cad_\2.jpg"', body)
         body = re.sub(r'href="(?:\./)?([\w-]+)\.md(#[^"]*)?"', lambda m: f'href="{DOC_PAGE[m.group(1)]}{m.group(2) or ""}"'
