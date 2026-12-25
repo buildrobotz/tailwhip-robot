@@ -31,7 +31,7 @@ Nobody has built one yet. These are the places a first build is most likely to n
 4. **Backlash and dead zone.** TT gearboxes have several degrees of slop and need a fair push before they move.
    The simulator randomises both over a wide range, but if yours is worse, the PID will rock back and forth. Measure
    it with `host/bench.py` and retrain.
-5. **The bolt-clamped motor stack.** Two M3 x 70 bolts hold both motors to the frame. If it flexes, add a zip tie
+5. **The clamped motor stack.** Two M3 threaded rods with thin nuts hold both motors to the frame. If it flexes, add a zip tie
    round each can (slots are printed in).
 6. **Mass.** The design comes out at about 394 g against the 250-270 g first planned. The simulator and every
    check use 394 g, but weigh your parts: if the cells or wheels are heavier, update `cad/tailwhip.py`.

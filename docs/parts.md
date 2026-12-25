@@ -7,8 +7,8 @@ and what is a workshop tool.
 
 | Group | Per robot | What is in it |
 |---|---|---|
-| **Core robot** | **about $62** | Everything the robot needs to rear up and balance: two ESP32s (robot and radio bridge), MPU6050, MX1508, two TT motors and wheels, two SG-90s, two IR modules, two bucks, two 18650 cells, holder, BMS, fuse, switch, charge jack, wiring, the screws it uses and filament |
-| Core, if you have the usual parts drawer | about $26 | The same, without the ESP32s, MPU6050, MX1508, TT motors, wheels, SG-90s, IR modules and bucks |
+| **Core robot** | **about $63** | Everything the robot needs to rear up and balance: two ESP32s (robot and radio bridge), MPU6050, MX1508, two TT motors and wheels, two SG-90s, two IR modules, two bucks, two 18650 cells, holder, BMS, fuse, switch, charge jack, wiring, the screws it uses and filament |
+| Core, if you have the usual parts drawer | about $27 | The same, without the ESP32s, MPU6050, MX1508, TT motors, wheels, SG-90s, IR modules and bucks |
 | Optional | about $22 | ESP32-CAM (milestone 6, the camera head) and two MG90S (only if the tail SG-90 strips its gears) |
 | Shop tools | about $30 | A 2S 8.4 V charger, an M3 screw kit and a heat-shrink kit: bought once, used for many robots |
 
@@ -46,7 +46,7 @@ Buy them from 18650batterystore.com, imrbatteries.com, liionwholesale.com or Ill
 Not counted in the price:
 
 - Multimeter with a 10 A current range: to set both Mini360 bucks to 5.0 V before anything is connected, and for the bench measurements
-- Soldering iron and solder, flush cutters, wire strippers, small Phillips screwdriver, 2.5 mm hex key, calipers
+- Soldering iron and solder, flush cutters, wire strippers, small Phillips screwdriver, 2.5 mm hex key, calipers, a small hacksaw and file (for the M3 rod)
 - Kitchen scale (mass, centre of mass, stall torque with a lever)
 - A board you can tilt, covered with your demo surface (tyre friction)
 - Phone with slow-motion video (servo speed)

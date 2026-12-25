@@ -28,7 +28,7 @@ cd cad && python analysis.py && python export.py
 ## The layout in one paragraph
 
 The two TT motors stand **vertically**, back to back, shafts on the axle and cans pointing up the body. Two
-M3 x 70 bolts pass through both gearboxes and a central printed web, so one bolt pair holds both motors and the
+M3 threaded rods, 68 mm long, pass through both gearboxes and a central printed web, so one pair holds both motors and the
 body is only 65 mm wide between the wheels. Behind the motor cans sits the hip block with the tail servo; its
 shaft is 30 mm behind and 30 mm above the axle. Below the motors a skid runs forward into two long, low
 **feet** that reach 86 mm ahead of the axle. A printed spine rises from the motor web carrying the ESP32 on its back face and the power
@@ -38,7 +38,7 @@ of mass. The pan servo sits on the sleeve roof and carries the ESP32-CAM head.
 | | Value | Source |
 |---|---|---|
 | Height, floor to top of head | 264 mm | [C], SPEC 220-280 |
-| Width over the tyres / track | 123 / 97 mm | [C] |
+| Width over the tyres / track | 125 / 99 mm | [C] |
 | Front to back (upright, feet to tail) | 134 mm | [C] |
 | Mass | **394 g** | [E], SPEC target 250-270 (see below) |
 | Centre of mass above the axle | 74 mm | [E], SPEC 70-90 |
@@ -51,7 +51,7 @@ of mass. The pan servo sits on the sleeve roof and carries the ESP32-CAM head.
 
 **Vertical motors.** Lying the TT motors horizontally puts 59 mm of motor behind the axle, exactly where the
 tail needs to be. Standing them up keeps the footprint 80 mm deep, puts 14 g of can 43 mm above the axle
-(helps the centre of mass), and lets one bolt pair clamp both gearboxes to the split web. The inner shaft stubs
+(helps the centre of mass), and lets one pair of rods clamp both gearboxes to the split web. The inner shaft stubs
 need 9.1 mm each [E], so the gearboxes sit 13.5 mm either side of the centre line.
 
 **Tail pivot high and back.** With free wheels the foot carries a vertical force N set by moments about the
@@ -111,7 +111,7 @@ on the stiffest part of the robot.
 | Battery "mid-body" | Top of the spine | Needed to reach the 70-90 mm centre of mass |
 | Rounded back and chin bumpers at ~50 deg | Feet at 18 deg, tail at 25 deg | Bumpers near the body don't stop a dynamic fall (above) |
 | Parts list | Adds a 2 x 18650 holder (~$2), a slide switch and a polyfuse (~$1) | The cells need a holder and the pack needs a switch. Buy total now ~$12, inside the $15 |
-| Hardware | 2 x M3 x 70 (or M3 threaded rod), 4 x M3 x 10 + nuts, 1 x M3 shoulder screw ~8 mm shoulder, servo screws | Assumed on hand; add to the BOM if not |
+| Hardware | 2 x M3 threaded rod cut to 68 mm with 4 M3 thin nuts (1.8 mm, DIN 439), 4 x M3 x 10 + nuts, 1 x M3 shoulder screw ~8 mm shoulder, servo screws | Assumed on hand; add to the BOM if not |
 
 ## Before you print: measure these
 
@@ -120,7 +120,8 @@ The geometry is parametric; edit the numbers at the top of `cad/tailwhip.py` and
 1. **TT motor:** gearbox thickness along the shaft (`TT_T`, 18.8 assumed), width (`TT_W`, 22.5), shaft to gearbox
    end (`TT_SHAFT_END`, 11), stub length beyond each face (`TT_STUB`, 9.1), and **the two mounting holes**
    (`TT_HOLES`, assumed at x +-8, z 18 from the shaft). These are guesses from typical drawings.
-2. **TT wheel:** outer diameter, width, how deep the hub goes on the shaft (`WHEEL_IN`).
+2. **TT wheel:** outer diameter, width, and whether the hub still grips the shaft with the wheel's inside face
+   4.2 mm from the gearbox (`WHEEL_IN`; 4.9 mm of the stub is inside the hub in the CAD).
 3. **SG-90:** case length, thickness, tab height, spline height (clones vary +-0.5 mm).
 4. **Battery holder:** outer size (`HOLDER`, 41 x 77.5 x 20.5 assumed).
 5. **IR module:** where the TCRT5000 sits on its PCB; the post assumes it lands at (x 22, z 0).
@@ -144,16 +145,19 @@ All parts fit the Ender 3 bed; the longest are the core halves at 134 x 24 x 82 
 ## Assembly
 
 1. **Motors to the core.** Lay `core_right` on the bench, drop the right TT motor (can up, shaft on the axle hole
-   line) onto its bosses, add `core_left` and the left motor, and push two M3 x 70 bolts through all four
-   layers (motor, half, half, motor). Nuts on the far side, snug, not tight. Zip-tie each can through the strap
-   slots.
+   line) onto its bosses, add `core_left` and the left motor, and push the two 68 mm M3 threaded rods through all
+   four layers (motor, half, half, motor). Put a **thin** nut (1.8 mm, DIN 439) on each end, snug, not tight, with
+   the rod ends level with the nuts or just inside. A socket head or a full nut here hits the encoder ring. Zip-tie
+   each can through the strap slots.
 2. **Tail servo.** Before closing the halves fully, seat the SG-90 in the hip pocket with its spline on the +y
    (left) side and its lead out of the front; screw its tabs into the right half.
 3. **IMU.** Zip-tie the GY-521 to the pad on the front of the web, chip facing forward, x axis up the body.
 4. **IR sensors.** Screw each TCRT5000 module to its post (M3), sensor facing out at the wheel, and set the gap to
    the ring at about 2.5 mm.
 5. **Encoder rings and wheels.** Glue a ring centred on the inside face of each wheel (CA glue), then push the
-   wheels onto the shafts and fit the wheel screws.
+   wheels onto the shafts until the inside face of the wheel is 4.2 mm from the gearbox, not all the way in, and fit
+   the wheel screws. That leaves about 1.2 mm between the ring and the thin nuts. Turn each wheel a full turn by hand:
+   nothing may touch.
 6. **Torso.** Wire the boards to the spine first (ESP32 on the back, module towards the plastic; BMS, two
    Mini360, MX1508, capacitor and switch on the front, zip ties through the slot pairs), then bolt the torso
    to the core flange with four M3 x 10 into the captured nuts.
@@ -182,7 +186,7 @@ An SG-90 gives about 180 deg of travel, so the used range 20-150 deg fits with m
 - **Landing loads.** A fall from upright onto the tail stores up to ~26 mJ; if the leaf takes all of it the peak
   moment through the servo gears is about the stall torque, spread over ~30 ms. Plastic SG-90 gears may still
   strip; the MG90S is the drop-in fix (same pocket).
-- **Bolt-clamped motors.** The two M3 x 70 bolts are the only thing holding the motors to the frame. If the
+- **Rod-clamped motors.** The two M3 threaded rods are the only thing holding the motors to the frame. If the
   gearboxes flex, add a second strap round the cans.
 - **Wheels get the ring glued on**, so a wheel swap means a new ring.
 - **Torque numbers are quasi-static** with free wheels. Real rear-ups are dynamic; the MuJoCo model

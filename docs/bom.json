@@ -109,7 +109,7 @@
    "ship_days": null,
    "notes": "1:48. Datasheet: no load 120 RPM / 150 mA at 3 V, 185 RPM / 155 mA at 4.5 V, 250 RPM / 160 mA at 6 V; stall 1.1 A at 3 V, 1.2 A at 4.5 V, 1.5 A at 6 V. $2.66 each at 10+."
   },
-  "build_note": "Often already in a robotics parts drawer; buy if you don't have them. Straight-shaft 1:48 TT motor, the common yellow one. Both clamp through the core on two M3 x 70 screws.",
+  "build_note": "Often already in a robotics parts drawer; buy if you don't have them. Straight-shaft 1:48 TT motor, the common yellow one. Both clamp through the core on two M3 threaded rods.",
   "group": "core"
  },
  {
@@ -610,22 +610,46 @@
  },
  {
   "id": 22,
-  "name": "M3 x 70 mm socket head screw",
+  "name": "M3 threaded rod, cut to 68 mm",
   "qty_per_robot": 2,
   "amazon": {
-   "title": "M3 Alloy Steel Hex Socket Head Cap Screws DIN912, M3 x 70 mm, pack of 50",
-   "asin": "B01EJ7POVY",
-   "url": "https://www.amazon.com/dp/B01EJ7POVY",
-   "pack_qty": 50,
-   "price_usd": 9.99,
-   "unit_usd": 0.1998,
-   "confirmed": false,
-   "notes": "Grade 12.9, partly threaded (about 19 mm of thread), which is fine for a clamp.",
-   "price_source": "typical pack price",
-   "search_url": "https://www.amazon.com/s?k=M3+x+70mm+socket+head+cap+screw"
+   "title": "Amazon search: M3 threaded rod 304 stainless",
+   "asin": null,
+   "url": "https://www.amazon.com/s?k=M3+threaded+rod+304+stainless"
   },
-  "alt": null,
-  "build_note": "BUY. Clamps both motors through the core. An M3 threaded rod cut to length with two nuts also works.",
+  "alt": {
+   "vendor": "Zoro",
+   "title": "Fully threaded rod, M3-0.5, 1 m, 18-8 stainless",
+   "url": "https://www.zoro.com/zoro-select-fully-threaded-rod-m3-05mm-1-m-stainless-steel-18-8-plain-finish-m510700301000/i/G9463072/",
+   "pack_qty": 1,
+   "price_usd": 9.79,
+   "unit_usd": 0.7,
+   "confirmed": false,
+   "notes": "One 1 m rod makes 14 pieces."
+  },
+  "build_note": "BUY. Clamps both motors through the core. Do not use M3 x 70 socket head screws: the 3 mm head and the end past the nut hit the encoder rings.",
+  "group": "core"
+ },
+ {
+  "id": 35,
+  "name": "M3 thin nut, 1.8 mm (DIN 439 / ISO 4035)",
+  "qty_per_robot": 4,
+  "amazon": {
+   "title": "Amazon search: M3 thin hex nut DIN 439 1.8mm",
+   "asin": null,
+   "url": "https://www.amazon.com/s?k=M3+thin+hex+nut+DIN+439+1.8mm"
+  },
+  "alt": {
+   "vendor": "Zoro",
+   "title": "Thin hex nut, M3-0.50, A2 stainless, 1.80 mm high",
+   "url": "https://www.zoro.com/i/G1843031/",
+   "pack_qty": 100,
+   "price_usd": 4.19,
+   "unit_usd": 0.042,
+   "confirmed": false,
+   "notes": "5.5 mm across flats."
+  },
+  "build_note": "BUY. One on each end of the two motor rods. Standard M3 nuts are 2.4 mm thick and leave too little room to the encoder ring.",
   "group": "core"
  },
  {
@@ -645,7 +669,7 @@
    "search_url": "https://www.amazon.com/s?k=M3+socket+head+cap+screw+nut+assortment+kit"
   },
   "alt": null,
-  "build_note": "BUY if you don't have one. One kit covers the M3 x 10 (4), M3 x 8 (2, IR module posts) and 6 nuts (4 captured, 2 for the M3 x 70 screws).",
+  "build_note": "BUY if you don't have one. One kit covers the M3 x 10 (4), M3 x 8 (2, IR module posts) and 4 nuts (captured in the core).",
   "group": "shop"
  },
  {

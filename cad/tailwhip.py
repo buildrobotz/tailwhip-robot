@@ -38,7 +38,12 @@ TT_HOLES = [(-8.0, 18.0), (8.0, 18.0)]   # [E] the two M3 through-holes (x, z), 
 WEB_HALF = 3.0                     # [C] each printed half carries 3 mm of the central web
 GB_IN = 13.5                       # [C] gearbox inner face |y|: leaves 1.4 mm between the inner stub and the web
 GB_OUT = GB_IN + TT_T              # 32.3
-WHEEL_IN = 35.5                    # [C] wheel inner face |y| (hub on 5.9 mm of the 9.1 mm stub, plus its screw)
+# Motor clamp: two M3 threaded rods through motor, core, motor, with a THIN nut (DIN 439 / ISO 4035) on each end.
+# A socket head (3 mm) or a full nut (2.4 mm) does not fit between the gearbox and the encoder ring.
+ROD_L = 68.0                       # [C] rod length: the 64.6 mm stack plus two thin nuts, ends just inside the nuts
+NUT_T, NUT_AF = 1.8, 5.5           # [D] M3 thin nut: thickness, across flats
+CLAMP_GAP = 1.0                    # [C] smallest allowed gap from the clamp to the turning wheel and ring
+WHEEL_IN = 36.5                    # [C] wheel inner face |y| (hub on 4.9 mm of the 9.1 mm stub, plus its screw)
 RING_T = 1.2                       # [C] printed encoder ring glued to the inside face of each wheel
 RING_R0, RING_R1, RING_SLOTS = 17.5, 25.0, 16   # [C] ring radii and window count (32 edges per turn)
 TRACK = 2 * (WHEEL_IN + W_WHEEL / 2)
@@ -196,6 +201,12 @@ def tt_motor(side):
                  max(side * (GB_IN - TT_STUB), side * (GB_OUT + TT_STUB)))
     return (gb - holes), can, stubs
 
+def motor_clamp():
+    """The two threaded rods and their four thin nuts (nuts drawn as full circles across the corners)."""
+    rn = NUT_AF / np.sqrt(3)
+    return union([ycyl(x, z, 1.5, -ROD_L / 2, ROD_L / 2) + ycyl(x, z, rn, GB_OUT, GB_OUT + NUT_T) +
+                  ycyl(x, z, rn, -GB_OUT - NUT_T, -GB_OUT) for x, z in TT_HOLES])
+
 def wheel(side):
     y0, y1 = sorted((side * WHEEL_IN, side * (WHEEL_IN + W_WHEEL)))
     tyre = ycyl(0, 0, R_WHEEL, y0 + 1, y1 - 1, 96) - ycyl(0, 0, R_RIM, y0, y1, 96)
@@ -288,7 +299,7 @@ def core():
     # holes and pockets
     body -= motor_envelope()
     body -= tail_servo_pocket()
-    body -= union([ycyl(x, z, 1.7, -40, 40) for x, z in TT_HOLES])                 # M3 x 70 motor bolts
+    body -= union([ycyl(x, z, 1.7, -40, 40) for x, z in TT_HOLES])                 # M3 motor clamp rods
     body -= ycyl(px, pz, 1.25, FORK_PIVOT[1] - 1, TS_Y0 - 0.5)                      # M3 shoulder screw, tapped
     body -= union([zcyl(x, y, 1.7, FLANGE_Z[0] - 8, FLANGE_Z[1] + 1) for x in (-18, 18) for y in (-9, 9)])
     body -= union([cbox(x, y, FLANGE_Z[0] + 1.0, 5.8, 5.8, 2.6) for x in (-18, 18) for y in (-9, 9)])  # nut traps
@@ -453,6 +464,7 @@ def items():
                     COL['pcb_blue'], 'body', 2.5, source='[E] TCRT5000 module 32 x 14 mm, 3 g'),
                Item(f'ir_tcrt_{g[-1]}', box(19, 25, min(yp + s * 1.6, yp + s * 8.6), max(yp + s * 1.6, yp + s * 8.6), -3, 3),
                     COL['chip'], 'body', 0.5, source='[E]')]
+    it += [Item('motor_clamp', motor_clamp(), COL['steel'], 'body', 6.0, source='[E] 2 x M3 rod 68 mm, 4 thin nuts')]
     # tail servo + horn (horn moves with the tail)
     case, horn = sg90(0)
     it += [Item('tail_servo', place_tail_servo(case), COL['servo'], 'body', 9.0, source='[D] SG-90 9 g')]
@@ -496,7 +508,7 @@ def items():
                 source='[E] ESP32-CAM with OV2640, ~10 g')]
     # mass-only items
     it += [Item('wiring_and_connectors', None, None, 'body', 15.0, point=(0, 0, 95), source='[E]'),
-           Item('screws_nuts_ties', None, None, 'body', 9.0, point=(-5, 0, 30), source='[E] 2 x M3x70, 4 x M3x10, M3 shoulder, M2 tab screws, ties'),
+           Item('screws_nuts_ties', None, None, 'body', 3.0, point=(-5, 0, 30), source='[E] 4 x M3x10, M3 shoulder, M2 tab screws, ties'),
            Item('motor_leads', None, None, 'body', 3.0, point=(0, 0, 50), source='[E]')]
     return it
 

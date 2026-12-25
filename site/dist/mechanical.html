@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mechanical · Tailwhip robot</title>
-<meta name="description" content="Seven prints and one long bolt pair. Spin the models, download the STLs, and measure your TT motor before you print.">
-<meta property="og:title" content="Print and assemble"><meta property="og:description" content="Seven prints and one long bolt pair. Spin the models, download the STLs, and measure your TT motor before you print.">
+<meta name="description" content="Seven prints and one pair of threaded rods. Spin the models, download the STLs, and measure your TT motor before you print.">
+<meta property="og:title" content="Print and assemble"><meta property="og:description" content="Seven prints and one pair of threaded rods. Spin the models, download the STLs, and measure your TT motor before you print.">
 <meta property="og:image" content="https://tailwhip.buildrobotz.com/assets/cad_render_upright.jpg">
 <link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -11,7 +11,7 @@
 <div class="crumb"><div class="wrap"><a href="https://buildrobotz.com/">BuildRobotz</a><span aria-hidden="true">/</span><a href="https://buildrobotz.com/robots/">Robots</a><span aria-hidden="true">/</span><span>Tailwhip</span></div></div>
 <header class="top"><div class="wrap"><a class="brand" href="index.html">Tailwhip<span>.</span></a><nav aria-label="Project pages"><a href="index.html">Overview</a><a href="build.html">Build plan</a><a href="parts.html">Parts</a><a href="mechanical.html" aria-current="page">Mechanical</a><a href="electronics.html">Electronics</a><a href="software.html">Software</a><a href="learning.html">Simulation and RL</a><a href="course.html">Learning path</a><a href="risks.html">Limits</a></nav></div></header>
 <div class="wrap layout"><aside class="rail"><nav class="onpage" aria-label="On this page"><div class="label">On this page</div><ol><li class="h2"><a href="#files">Files</a></li><li class="h2"><a href="#the-layout-in-one-paragraph">The layout in one paragraph</a></li><li class="h2"><a href="#decisions-and-why">Decisions and why</a></li><li class="h2"><a href="#falls-what-the-simulator-found">Falls: what the simulator found</a></li><li class="h2"><a href="#where-the-design-departs-from-the-spec">Where the design departs from the SPEC</a></li><li class="h2"><a href="#before-you-print-measure-these">Before you print: measure these</a></li><li class="h2"><a href="#print-settings">Print settings</a></li><li class="h2"><a href="#assembly">Assembly</a></li><li class="h2"><a href="#tail-commands">Tail commands</a></li><li class="h2"><a href="#known-weaknesses">Known weaknesses</a></li><li class="h2"><a href="#the-animation">The animation</a></li></ol></nav></aside><main>
-<header><div class="eyebrow">BuildRobotz project · Mechanical</div><h1>Print and assemble</h1><p class="lede">Seven prints and one long bolt pair. Spin the models, download the STLs, and measure your TT motor before you print.</p></header>
+<header><div class="eyebrow">BuildRobotz project · Mechanical</div><h1>Print and assemble</h1><p class="lede">Seven prints and one pair of threaded rods. Spin the models, download the STLs, and measure your TT motor before you print.</p></header>
 <details class="toc"><summary>On this page</summary><ol><li class="h2"><a href="#files">Files</a></li><li class="h2"><a href="#the-layout-in-one-paragraph">The layout in one paragraph</a></li><li class="h2"><a href="#decisions-and-why">Decisions and why</a></li><li class="h2"><a href="#falls-what-the-simulator-found">Falls: what the simulator found</a></li><li class="h2"><a href="#where-the-design-departs-from-the-spec">Where the design departs from the SPEC</a></li><li class="h2"><a href="#before-you-print-measure-these">Before you print: measure these</a></li><li class="h2"><a href="#print-settings">Print settings</a></li><li class="h2"><a href="#assembly">Assembly</a></li><li class="h2"><a href="#tail-commands">Tail commands</a></li><li class="h2"><a href="#known-weaknesses">Known weaknesses</a></li><li class="h2"><a href="#the-animation">The animation</a></li></ol></details>
 <section><div class="viewer" data-models='[{"label": "Balancing", "file": "models/assembled_upright.glb", "color": null}, {"label": "Resting on the tail", "file": "models/assembled_rest.glb", "color": null}, {"label": "Core, left half", "file": "models/core_left.stl", "color": "#e8862a"}, {"label": "Core, right half", "file": "models/core_right.stl", "color": "#e8862a"}, {"label": "Torso", "file": "models/torso.stl", "color": "#f2b84b"}, {"label": "Tail (ABS)", "file": "models/tail.stl", "color": "#2a9ea8"}, {"label": "Head", "file": "models/head.stl", "color": "#e9e4d8"}, {"label": "Encoder ring (x2)", "file": "models/encoder_ring.stl", "color": "#cfcfc8"}]'><canvas class="view"></canvas><span class="hint">drag to orbit · scroll to zoom</span></div>
 <div class="bar vbar" style="border:1px solid var(--rule);border-top:0;border-radius:0 0 6px 6px"></div></section>
@@ -58,7 +58,7 @@ training in <code>sim/</code>.</p>
 </code></pre>
 <h2 id="the-layout-in-one-paragraph">The layout in one paragraph</h2>
 <p>The two TT motors stand <strong>vertically</strong>, back to back, shafts on the axle and cans pointing up the body. Two
-M3 x 70 bolts pass through both gearboxes and a central printed web, so one bolt pair holds both motors and the
+M3 threaded rods, 68 mm long, pass through both gearboxes and a central printed web, so one pair holds both motors and the
 body is only 65 mm wide between the wheels. Behind the motor cans sits the hip block with the tail servo; its
 shaft is 30 mm behind and 30 mm above the axle. Below the motors a skid runs forward into two long, low
 <strong>feet</strong> that reach 86 mm ahead of the axle. A printed spine rises from the motor web carrying the ESP32 on its back face and the power
@@ -80,7 +80,7 @@ of mass. The pan servo sits on the sleeve roof and carries the ESP32-CAM head.</
 </tr>
 <tr>
 <td data-label="">Width over the tyres / track</td>
-<td data-label="Value">123 / 97 mm</td>
+<td data-label="Value">125 / 99 mm</td>
 <td data-label="Source">[C]</td>
 </tr>
 <tr>
@@ -114,7 +114,7 @@ of mass. The pan servo sits on the sleeve roof and carries the ESP32-CAM head.</
 <h2 id="decisions-and-why">Decisions and why</h2>
 <p><strong>Vertical motors.</strong> Lying the TT motors horizontally puts 59 mm of motor behind the axle, exactly where the
 tail needs to be. Standing them up keeps the footprint 80 mm deep, puts 14 g of can 43 mm above the axle
-(helps the centre of mass), and lets one bolt pair clamp both gearboxes to the split web. The inner shaft stubs
+(helps the centre of mass), and lets one pair of rods clamp both gearboxes to the split web. The inner shaft stubs
 need 9.1 mm each [E], so the gearboxes sit 13.5 mm either side of the centre line.</p>
 <p><strong>Tail pivot high and back.</strong> With free wheels the foot carries a vertical force N set by moments about the
 axle, and the servo torque is N times the foot's horizontal distance from the <strong>pivot</strong>, not from the axle. A pivot
@@ -188,7 +188,7 @@ on the stiffest part of the robot.</p>
 </tr>
 <tr>
 <td data-label="SPEC">Hardware</td>
-<td data-label="Rev A">2 x M3 x 70 (or M3 threaded rod), 4 x M3 x 10 + nuts, 1 x M3 shoulder screw ~8 mm shoulder, servo screws</td>
+<td data-label="Rev A">2 x M3 threaded rod cut to 68 mm with 4 M3 thin nuts (1.8 mm, DIN 439), 4 x M3 x 10 + nuts, 1 x M3 shoulder screw ~8 mm shoulder, servo screws</td>
 <td data-label="Why">Assumed on hand; add to the BOM if not</td>
 </tr>
 </tbody>
@@ -199,7 +199,8 @@ on the stiffest part of the robot.</p>
 <li><strong>TT motor:</strong> gearbox thickness along the shaft (<code>TT_T</code>, 18.8 assumed), width (<code>TT_W</code>, 22.5), shaft to gearbox
    end (<code>TT_SHAFT_END</code>, 11), stub length beyond each face (<code>TT_STUB</code>, 9.1), and <strong>the two mounting holes</strong>
    (<code>TT_HOLES</code>, assumed at x +-8, z 18 from the shaft). These are guesses from typical drawings.</li>
-<li><strong>TT wheel:</strong> outer diameter, width, how deep the hub goes on the shaft (<code>WHEEL_IN</code>).</li>
+<li><strong>TT wheel:</strong> outer diameter, width, and whether the hub still grips the shaft with the wheel's inside face
+   4.2 mm from the gearbox (<code>WHEEL_IN</code>; 4.9 mm of the stub is inside the hub in the CAD).</li>
 <li><strong>SG-90:</strong> case length, thickness, tab height, spline height (clones vary +-0.5 mm).</li>
 <li><strong>Battery holder:</strong> outer size (<code>HOLDER</code>, 41 x 77.5 x 20.5 assumed).</li>
 <li><strong>IR module:</strong> where the TCRT5000 sits on its PCB; the post assumes it lands at (x 22, z 0).</li>
@@ -253,16 +254,19 @@ on the stiffest part of the robot.</p>
 <h2 id="assembly">Assembly</h2>
 <ol>
 <li><strong>Motors to the core.</strong> Lay <code>core_right</code> on the bench, drop the right TT motor (can up, shaft on the axle hole
-   line) onto its bosses, add <code>core_left</code> and the left motor, and push two M3 x 70 bolts through all four
-   layers (motor, half, half, motor). Nuts on the far side, snug, not tight. Zip-tie each can through the strap
-   slots.</li>
+   line) onto its bosses, add <code>core_left</code> and the left motor, and push the two 68 mm M3 threaded rods through all
+   four layers (motor, half, half, motor). Put a <strong>thin</strong> nut (1.8 mm, DIN 439) on each end, snug, not tight, with
+   the rod ends level with the nuts or just inside. A socket head or a full nut here hits the encoder ring. Zip-tie
+   each can through the strap slots.</li>
 <li><strong>Tail servo.</strong> Before closing the halves fully, seat the SG-90 in the hip pocket with its spline on the +y
    (left) side and its lead out of the front; screw its tabs into the right half.</li>
 <li><strong>IMU.</strong> Zip-tie the GY-521 to the pad on the front of the web, chip facing forward, x axis up the body.</li>
 <li><strong>IR sensors.</strong> Screw each TCRT5000 module to its post (M3), sensor facing out at the wheel, and set the gap to
    the ring at about 2.5 mm.</li>
 <li><strong>Encoder rings and wheels.</strong> Glue a ring centred on the inside face of each wheel (CA glue), then push the
-   wheels onto the shafts and fit the wheel screws.</li>
+   wheels onto the shafts until the inside face of the wheel is 4.2 mm from the gearbox, not all the way in, and fit
+   the wheel screws. That leaves about 1.2 mm between the ring and the thin nuts. Turn each wheel a full turn by hand:
+   nothing may touch.</li>
 <li><strong>Torso.</strong> Wire the boards to the spine first (ESP32 on the back, module towards the plastic; BMS, two
    Mini360, MX1508, capacitor and switch on the front, zip ties through the slot pairs), then bolt the torso
    to the core flange with four M3 x 10 into the captured nuts.</li>
@@ -311,7 +315,7 @@ on the stiffest part of the robot.</p>
 <li><strong>Landing loads.</strong> A fall from upright onto the tail stores up to ~26 mJ; if the leaf takes all of it the peak
   moment through the servo gears is about the stall torque, spread over ~30 ms. Plastic SG-90 gears may still
   strip; the MG90S is the drop-in fix (same pocket).</li>
-<li><strong>Bolt-clamped motors.</strong> The two M3 x 70 bolts are the only thing holding the motors to the frame. If the
+<li><strong>Rod-clamped motors.</strong> The two M3 threaded rods are the only thing holding the motors to the frame. If the
   gearboxes flex, add a second strap round the cans.</li>
 <li><strong>Wheels get the ring glued on</strong>, so a wheel swap means a new ring.</li>
 <li><strong>Torque numbers are quasi-static</strong> with free wheels. Real rear-ups are dynamic; the MuJoCo model

@@ -23,7 +23,7 @@
     <geom name="floor" type="plane" size="20 20 0.1" material="floor"/>
     <body name="chassis" pos="0 0 0.03250">
       <freejoint name="root"/>
-      <inertial pos="0.00337 -0.00019 0.08602" mass="0.34203" fullinertia="1.539138e-03 1.539487e-03 2.117417e-04 -3.743763e-06 2.679958e-05 -8.192696e-06"/>
+      <inertial pos="0.00346 -0.00019 0.08581" mass="0.34203" fullinertia="1.551051e-03 1.548443e-03 2.147683e-04 -3.749453e-06 2.823137e-05 -8.179039e-06"/>
       <geom class="vis" type="mesh" mesh="body" rgba="0.96 0.62 0.22 1"/>
       <geom class="vis" type="mesh" mesh="head" rgba="0.95 0.94 0.90 1"/>
       <geom name="heel" type="capsule" fromto="-0.02900 -0.01500 -0.01000 -0.02900 0.01500 -0.01000" size="0.00700" mass="0" rgba="1 0 0 0"/>
@@ -36,21 +36,21 @@
       <site name="push" pos="0.00000 0.00000 0.15000" size="0.004"/>
       <body name="gear_l" pos="0 0 0">
         <joint name="motor_l" type="hinge" axis="0 1 0" armature="2.765e-04" damping="0.0004" frictionloss="0.002"/>
-        <inertial pos="0 0.04850 0" mass="0.002" diaginertia="1e-7 1e-7 1e-7"/>
+        <inertial pos="0 0.04950 0" mass="0.002" diaginertia="1e-7 1e-7 1e-7"/>
         <body name="wheel_l" pos="0 0 0">
           <joint name="slop_l" type="hinge" axis="0 1 0" range="-0.04 0.04" damping="0.0002"/>
-          <inertial pos="0.00000 0.04752 0.00000" mass="0.02323" fullinertia="8.395834e-06 1.279821e-05 8.395834e-06 1.724405e-16 1.045102e-15 -3.831282e-16"/>
-          <geom name="tyre_l" type="cylinder" pos="0 0.04850 0" euler="1.5708 0 0" size="0.03250 0.01300" mass="0" rgba="0 0 0 0"/>
+          <inertial pos="0.00000 0.04850 0.00000" mass="0.02323" fullinertia="8.420948e-06 1.279821e-05 8.420948e-06 1.706563e-16 1.045102e-15 -3.852689e-16"/>
+          <geom name="tyre_l" type="cylinder" pos="0 0.04950 0" euler="1.5708 0 0" size="0.03250 0.01300" mass="0" rgba="0 0 0 0"/>
           <geom class="vis" type="mesh" mesh="wheel_l" rgba="0.15 0.15 0.16 1"/>
         </body>
       </body>
       <body name="gear_r" pos="0 0 0">
         <joint name="motor_r" type="hinge" axis="0 1 0" armature="2.765e-04" damping="0.0004" frictionloss="0.002"/>
-        <inertial pos="0 -0.04850 0" mass="0.002" diaginertia="1e-7 1e-7 1e-7"/>
+        <inertial pos="0 -0.04950 0" mass="0.002" diaginertia="1e-7 1e-7 1e-7"/>
         <body name="wheel_r" pos="0 0 0">
           <joint name="slop_r" type="hinge" axis="0 1 0" range="-0.04 0.04" damping="0.0002"/>
-          <inertial pos="0.00000 -0.04752 0.00000" mass="0.02323" fullinertia="8.395834e-06 1.279821e-05 8.395834e-06 1.724405e-16 1.045102e-15 -3.831282e-16"/>
-          <geom name="tyre_r" type="cylinder" pos="0 -0.04850 0" euler="1.5708 0 0" size="0.03250 0.01300" mass="0" rgba="0 0 0 0"/>
+          <inertial pos="0.00000 -0.04850 0.00000" mass="0.02323" fullinertia="8.420948e-06 1.279821e-05 8.420948e-06 1.706563e-16 1.045102e-15 -3.852689e-16"/>
+          <geom name="tyre_r" type="cylinder" pos="0 -0.04950 0" euler="1.5708 0 0" size="0.03250 0.01300" mass="0" rgba="0 0 0 0"/>
           <geom class="vis" type="mesh" mesh="wheel_r" rgba="0.15 0.15 0.16 1"/>
         </body>
       </body>

@@ -86,6 +86,9 @@ about 45 minutes of training on a 10-core laptop.
 | Lie down onto the tail when told to | 14 % | n/a |
 | Follow a 0.2 m/s drive command | 0.09 m/s, fell 6 % | n/a |
 
+These scores are from before the wheels moved out 1 mm each to clear the motor clamp nuts. Over 360 randomised
+robots, the same policy scored the same on both versions (balance 63 % and 63 %, rear up 88 % and 88 %).
+
 What this says, plainly:
 
 - **It does the hard part.** It rears up from the tail and off the feet in most randomised robots, and it takes

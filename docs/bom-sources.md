@@ -70,7 +70,8 @@ Many of these parts are common in a robotics parts drawer. They are all listed s
 
 ## Screws, wire, ties and filament
 
-- **M3 x 70 mm** socket head, two, clamping both motors through the core. Partly threaded is fine. M3 threaded rod cut to length works too.
+- **M3 threaded rod**, two pieces cut to 68 mm, clamping both motors through the core. File the cut ends so a nut starts.
+- **M3 thin nuts** (DIN 439 or ISO 4035, 1.8 mm thick), four, one on each rod end. Socket head screws and full 2.4 mm nuts do not fit: they hit the encoder rings.
 - **M3 assortment kit** with M3 x 8, M3 x 10 and nuts: one kit covers the rest of the screws.
 - **Tail pivot:** an M3 shoulder screw with a 4 mm shoulder, 8 mm long (search "shoulder bolt" or "ISO 7379 M3"; McMaster, Misumi and Zoro all stock it). Fallback: an M3 x 16 screw through an 8 mm long, 4 mm brass spacer.
 - **Wire:** silicone 22 AWG red and black for battery, BMS, switch, motor and buck wiring (about 0.6 m); silicone 26 AWG in a few colours for signals (about 1.5 m).

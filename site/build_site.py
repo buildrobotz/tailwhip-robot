@@ -31,7 +31,7 @@ PAGES = [  # slug, nav label, title, lede
      'in MuJoCo on your laptop, then run it on the real robot.'),
     ('build', 'Build plan', 'Build plan', 'From ordering parts to a robot that rears up on its own: seven milestones, each with a test that tells you it worked.'),
     ('parts', 'Parts', 'Parts and prices', 'Everything to buy for one robot, with what to look for in each listing and what you probably already own.'),
-    ('mechanical', 'Mechanical', 'Print and assemble', 'Seven prints and one long bolt pair. Spin the models, download the STLs, and measure your TT motor before you print.'),
+    ('mechanical', 'Mechanical', 'Print and assemble', 'Seven prints and one pair of threaded rods. Spin the models, download the STLs, and measure your TT motor before you print.'),
     ('electronics', 'Electronics', 'Circuit and wiring', 'One ESP32, two TT motors on an MX1508, two servos, an MPU6050 and a 2S 18650 pack. Schematic, wiring table and a safe bring-up.'),
     ('software', 'Software', 'Software', 'Firmware on the robot, a radio bridge on your laptop, and Python tools for driving, bench tests and running the policy.'),
     ('learning', 'Simulation and RL', 'Simulate and train', 'The MuJoCo model built from the CAD, every sloppy part made sloppy on purpose, what the policy sees and is rewarded for, and how to train your own.'),

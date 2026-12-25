@@ -101,6 +101,14 @@ def interference(its):
         say('No overlaps above 1 mm3 between any two parts at tail angles 25 (foot down, upright), 74 (rest) and 150 (stowed) deg, head 0 and +-90 deg.')
     result('Static interference', not bad, f'{len(bad)} overlapping pairs')
 
+    # the motor clamp against everything that turns, swept through a full turn: ring and rim taken as solid discs
+    clamp = next(i.solid for i in its if i.name == 'motor_clamp')
+    disc = W.union([W.ycyl(0, 0, W.R_WHEEL, *sorted((s * (W.WHEEL_IN - W.RING_T), s * (W.WHEEL_IN + W.W_WHEEL))), 96)
+                    for s in (1, -1)])
+    gap = 0.0 if vol(clamp ^ disc) > 0 else clamp.min_gap(disc, 20.0)
+    say(f'\nMotor clamp ends to the turning encoder ring: {gap:.1f} mm (needs {W.CLAMP_GAP:.1f}).')
+    result('Motor clamp clears the wheels', gap >= W.CLAMP_GAP - 1e-3, f'{gap:.1f} mm to the encoder ring (needs {W.CLAMP_GAP:.1f})')
+
     # tail sweep against everything on the body
     body = W.union([m for i, m in body_frame_items(its) if i.group not in ('tail',) and i.name != 'tail_horn'
                     and not i.name.startswith(('tyre', 'rim', 'encoder', 'tt_shaft'))])
